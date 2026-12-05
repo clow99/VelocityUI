@@ -1,0 +1,51 @@
+.invoices {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .9375rem;
+  color: var(--vui-text);
+}
+.invoices thead th { font-size: .8125rem; font-weight: 500; color: var(--vui-text-muted); }
+.invoices :is(th, td) { padding: .625rem .5rem; }
+.invoices tr { border-bottom: 1px solid var(--vui-border); }
+.invoices tbody tr:last-child { border: 0; }
+.invoices :is(th, td):first-child { padding-left: 0; }
+.invoices :is(th, td):last-child { padding-right: 0; text-align: right; }
+.identifier, .amount { font-weight: 600; white-space: nowrap; }
+.identifier { font-variant-numeric: tabular-nums; }
+.date { color: var(--vui-text-muted); }
+.amount { font-variant-numeric: tabular-nums; }
+.receipt a, .export {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: .4rem;
+  border-radius: .5rem;
+  font-size: .875rem;
+  font-weight: 550;
+}
+.receipt a { color: var(--vui-primary); text-decoration: underline; text-underline-offset: .2em; }
+.export { padding: 0 .875rem; border: 1px solid var(--vui-border); }
+.export:hover, .receipt a:hover { background: var(--vui-surface-muted); }
+@media (max-width: 639px) {
+  .invoices, .invoices tbody { display: block; }
+  .invoices thead {
+    position: absolute; width: 1px; height: 1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .invoices tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "id amount" "date status" "receipt receipt";
+    gap: .25rem .75rem;
+    align-items: center;
+    padding: .875rem 0 .375rem;
+  }
+  .invoices tbody tr:first-child { padding-top: 0; }
+  .invoices tbody :is(th, td) { padding: 0; }
+  .identifier { grid-area: id; }
+  .date { grid-area: date; font-size: .875rem; }
+  .amount { grid-area: amount; justify-self: end; }
+  .status { grid-area: status; justify-self: end; }
+  .receipt { grid-area: receipt; justify-self: start; }
+}

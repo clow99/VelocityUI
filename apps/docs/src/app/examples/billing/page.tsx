@@ -2,6 +2,7 @@
 
 import { Alert, Badge, Button, Card, Dialog, Divider, Progress, Title } from '@velocityuikit/velocityui'
 import { useState } from 'react'
+import styles from './invoices.module.css'
 
 const plans = [
   {
@@ -33,7 +34,17 @@ const invoices = [
   { id: 'INV-2026-01', date: 'Jan 1, 2026', amount: '$29.00', status: 'success' },
   { id: 'INV-2025-12', date: 'Dec 1, 2025', amount: '$29.00', status: 'success' },
   { id: 'INV-2025-11', date: 'Nov 1, 2025', amount: '$29.00', status: 'success' },
-]
+] as const
+
+const invoiceExport = 'data:text/csv;charset=utf-8,' + encodeURIComponent([
+  'Invoice,Date,Amount,Status',
+  ...invoices.map(({ id, date, amount }) => `${id},"${date}",${amount},Paid`),
+].join('\r\n'))
+
+function receiptUrl(invoice: (typeof invoices)[number]) {
+  const details = ['VelocityUI example receipt', invoice.id, invoice.date, `Amount paid: ${invoice.amount}`, 'Status: Paid']
+  return 'data:text/plain;charset=utf-8,' + encodeURIComponent(details.join('\n'))
+}
 
 const usage = [
   { label: 'Projects', used: 12, limit: 50, unit: '' },
@@ -204,33 +215,33 @@ export default function BillingExamplePage() {
 
       <Card variant="bordered">
         <Card.Header>
-          <div className="flex items-center justify-between">
-            <p className="font-semibold text-vui-text">Invoice history</p>
-            <Button size="sm" variant="outline">Download all</Button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="invoice-history" className="font-semibold text-vui-text">Invoice history</h2>
+            <a className={styles.export} download="velocityui-invoices.csv" href={invoiceExport}>
+              Export CSV
+            </a>
           </div>
         </Card.Header>
         <Card.Body>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-vui-border">
-                <th className="pb-3 text-left font-medium text-vui-text-muted">Invoice</th>
-                <th className="pb-3 text-left font-medium text-vui-text-muted">Date</th>
-                <th className="pb-3 text-left font-medium text-vui-text-muted">Amount</th>
-                <th className="pb-3 text-left font-medium text-vui-text-muted">Status</th>
-                <th className="pb-3 text-right font-medium text-vui-text-muted">Receipt</th>
+          <table className={styles.invoices} aria-labelledby="invoice-history" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                {['Invoice', 'Date', 'Amount', 'Status', 'Receipt'].map((label) => (
+                  <th key={label} role="columnheader" scope="col">{label}</th>
+                ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-vui-border">
-              {invoices.map((inv) => (
-                <tr key={inv.id}>
-                  <td className="py-3 font-medium text-vui-primary">{inv.id}</td>
-                  <td className="py-3 text-vui-text-muted">{inv.date}</td>
-                  <td className="py-3 font-medium text-vui-text">{inv.amount}</td>
-                  <td className="py-3">
-                    <Badge variant="success" size="sm" dot>Paid</Badge>
+            <tbody role="rowgroup">
+              {invoices.map((invoice) => (
+                <tr key={invoice.id} role="row">
+                  <th className={styles.identifier} scope="row" role="rowheader">{invoice.id}</th>
+                  <td className={styles.date} role="cell">{invoice.date}</td>
+                  <td className={styles.amount} role="cell">{invoice.amount}</td>
+                  <td className={styles.status} role="cell">
+                    <Badge variant={invoice.status} size="sm" dot>Paid</Badge>
                   </td>
-                  <td className="py-3 text-right">
-                    <Button size="sm" variant="ghost">Download</Button>
+                  <td className={styles.receipt} role="cell">
+                    <a href={receiptUrl(invoice)} download={`${invoice.id}.txt`} aria-label={`Download receipt for ${invoice.id}`}>Receipt <span aria-hidden="true">↓</span></a>
                   </td>
                 </tr>
               ))}
