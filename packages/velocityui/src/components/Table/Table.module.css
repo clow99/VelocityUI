@@ -102,6 +102,11 @@
   vertical-align: middle;
 }
 
+th.td {
+  text-align: left;
+  font-weight: 600;
+}
+
 /* Striped */
 .striped .tr:nth-child(even) {
   background-color: var(--vui-surface-muted, #f1f5f9);

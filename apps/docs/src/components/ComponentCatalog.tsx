@@ -1,48 +1,20 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { isPlayground, playgrounds } from '@/lib/playgrounds'
+import { CatalogView } from './CatalogView'
+import { useCatalogFilters } from './useCatalogFilters'
 import { componentCategories, docsComponents } from '@/lib/navigation'
 import { searchEntries } from '@/lib/search'
 import { Icon } from './Icon'
 import { catalogSamples } from './docs/CatalogSamples'
 
 const categories = ['All', ...componentCategories.map(category => category.label)]
-const defaults = { query: '', category: 'All', list: false }
 
 export function ComponentCatalog({ descriptions }: { descriptions: Record<string, string> }) {
-  const [filters, setFilters] = useState(defaults)
-  const { query, category, list } = filters
+  const { query, category, list, playground, update, clear } = useCatalogFilters(categories)
   const results = searchEntries(docsComponents, query, descriptions)
-    .filter(item => category === 'All' || category === item.group)
-
-  // Keep the full library in the static HTML. Restore filters for shared links and Back.
-  useEffect(() => {
-    function restore() {
-      const params = new URLSearchParams(window.location.search)
-      const value = params.get('category') ?? ''
-      setFilters({
-        category: categories.includes(value) ? value : 'All',
-        query: params.get('q') ?? '',
-        list: params.get('view') === 'list',
-      })
-    }
-    restore()
-    window.addEventListener('popstate', restore)
-    return () => window.removeEventListener('popstate', restore)
-  }, [])
-
-  function update(change: Partial<typeof defaults>) {
-    const next = { ...filters, ...change }
-    setFilters(next)
-    const url = new URL(window.location.href)
-    const values = { q: next.query, category: next.category === 'All' ? '' : next.category, view: next.list ? 'list' : '' }
-    for (const [key, value] of Object.entries(values)) {
-      if (value) url.searchParams.set(key, value)
-      else url.searchParams.delete(key)
-    }
-    window.history.replaceState(null, '', url)
-  }
+    .filter(item => (category === 'All' || category === item.group) && (!playground || isPlayground(item.slug)))
 
   return (
     <>
@@ -57,20 +29,7 @@ export function ComponentCatalog({ descriptions }: { descriptions: Record<string
             onChange={event => update({ query: event.target.value })}
           />
         </label>
-        <div className="catalog-view" role="group" aria-label="Catalog view">
-          {(['grid', 'list'] as const).map(view => (
-            <button
-              type="button"
-              key={view}
-              aria-label={view === 'grid' ? 'Grid view' : 'List view'}
-              title={view === 'grid' ? 'Grid view' : 'List view'}
-              aria-pressed={view === (list ? 'list' : 'grid')}
-              onClick={() => update({ list: view === 'list' })}
-            >
-              <Icon name={view} size={17} />
-            </button>
-          ))}
-        </div>
+        <CatalogView list={list} onChange={list => update({ list })} />
         <div className="filter-options" role="group" aria-label="Component category">
           {categories.map(label => (
             <button
@@ -82,6 +41,10 @@ export function ComponentCatalog({ descriptions }: { descriptions: Record<string
               {label}
             </button>
           ))}
+          <button type="button" className="playground-filter" aria-pressed={playground}
+            onClick={() => update({ playground: !playground })}>
+            <Icon name="tune" size={15} /> Playgrounds ({playgrounds.length})
+          </button>
         </div>
       </div>
       <div className="catalog-results">
@@ -89,8 +52,8 @@ export function ComponentCatalog({ descriptions }: { descriptions: Record<string
           {results.length} component{results.length === 1 ? '' : 's'}
           {category !== 'All' ? ' in ' + category.toLowerCase() : ''}
         </p>
-        {(query || category !== 'All') && (
-          <button type="button" onClick={() => update({ query: '', category: 'All' })}>
+        {(query || category !== 'All' || playground) && (
+          <button type="button" onClick={clear}>
             Clear filters <Icon name="close" size={14} />
           </button>
         )}
@@ -101,7 +64,14 @@ export function ComponentCatalog({ descriptions }: { descriptions: Record<string
           return (
             <Link href={'/docs/' + slug} className="catalog-card" key={slug} prefetch={false}>
               {!list && <div className="catalog-sample" aria-hidden="true">{sample?.preview}</div>}
-              <h2 className={name.length > 15 ? 'catalog-long-name' : undefined}>{name}</h2>
+              <h2 className={name.length > 15 ? 'catalog-long-name' : undefined}>
+                {name}
+                {isPlayground(slug) && (
+                  <span className="playground-mark" title="Interactive playground">
+                    <Icon name="tune" size={14} /><span className="sr-only"> with playground</span>
+                  </span>
+                )}
+              </h2>
               <p>{sample?.caption ?? descriptions[slug]}</p>
               <span className="catalog-category">{group}</span>
               <Icon name="arrow" size={16} />

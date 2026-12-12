@@ -24,13 +24,23 @@ export default function SurveyExamplePage() {
     setSubmitted(true)
   }
 
+  const reset = () => {
+    setStep(1)
+    setOverall(8)
+    setUsageFreq('')
+    setBestFeature('')
+    setRecommend('')
+    setFeedback('')
+    setSubmitted(false)
+  }
+
   if (submitted) {
     return (
       <div className="flex flex-col gap-10">
         <div>
           <Title as="h1" size="xl">Survey</Title>
           <p className="mt-2 text-vui-text-muted">
-            A feedback survey built with Slider, RadioGroup, Textarea, Progress, and Button.
+            Rate the library and tell us which features matter to you.
           </p>
         </div>
         <div className="mx-auto w-full max-w-lg">
@@ -45,13 +55,13 @@ export default function SurveyExamplePage() {
                 <div>
                   <h2 className="text-lg font-semibold text-vui-text">Thank you for your feedback!</h2>
                   <p className="mt-2 text-sm text-vui-text-muted">
-                    Your responses help us improve VelocityUI for everyone.
+                    You rated your experience {overall} out of 10.
                   </p>
                 </div>
                 <Alert variant="success">
-                  Your survey has been submitted successfully.
+                  Demo complete. Your answers stayed in this browser.
                 </Alert>
-                <Button variant="outline" onClick={() => { setStep(1); setSubmitted(false) }}>
+                <Button variant="outline" onClick={reset}>
                   Submit another response
                 </Button>
               </div>
@@ -67,7 +77,7 @@ export default function SurveyExamplePage() {
       <div>
         <Title as="h1" size="xl">Survey</Title>
         <p className="mt-2 text-vui-text-muted">
-          A feedback survey built with Slider, RadioGroup, Textarea, Progress, and Button.
+          Rate the library and tell us which features matter to you.
         </p>
       </div>
 
@@ -77,7 +87,7 @@ export default function SurveyExamplePage() {
             <span className="font-medium text-vui-text">Question {step} of {totalSteps}</span>
             <span className="text-vui-text-muted">{pct}% complete</span>
           </div>
-          <Progress value={pct} size="sm" />
+          <Progress aria-label="Survey progress" value={pct} size="sm" />
         </div>
 
         <Card variant="shadow" size="lg">
@@ -178,6 +188,7 @@ export default function SurveyExamplePage() {
                     Any other thoughts or suggestions?
                   </p>
                   <Textarea
+                    aria-label="Additional feedback"
                     placeholder="Tell us what you love, what could be improved, or anything else on your mind..."
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}
@@ -198,7 +209,7 @@ export default function SurveyExamplePage() {
                 Back
               </Button>
               {step < totalSteps ? (
-                <Button onClick={next}>Next</Button>
+                <Button disabled={(step === 2 && !recommend) || (step === 3 && (!usageFreq || !bestFeature))} onClick={next}>Next</Button>
               ) : (
                 <Button onClick={handleSubmit}>Submit survey</Button>
               )}

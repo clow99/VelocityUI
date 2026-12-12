@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { examples as allPages } from '@/lib/examples'
+import { docsComponents } from '@/lib/navigation'
 import { Icon } from '@/components/Icon'
 import { ExampleSwitcher } from './ExampleSwitcher'
 
@@ -21,6 +22,7 @@ export function exampleRoute(slug: string) {
 }
 
 function ExamplesShell({ index, children }: { index: number; children: React.ReactNode }) {
+  const current = allPages[index]
   const prev = allPages[index - 1]
   const next = allPages[index + 1]
   return (
@@ -34,15 +36,27 @@ function ExamplesShell({ index, children }: { index: number; children: React.Rea
           />
           All examples
         </Link>
-        <ExampleSwitcher current={allPages[index]} />
+        <ExampleSwitcher current={current} />
         <span className="example-demo-label">
           <span className="status-dot" />
           Interactive demo
         </span>
       </div>
       <main id="main-content" className="example-main">
-        <p className="example-data-notice">Fictional browser demo. No account, order or payment is created. Use made-up details and files. <Link href="/privacy">Privacy notice</Link></p>
-        {children}
+        <div className="example-info">
+          <p className="example-data-notice">Fictional demo. Use made-up details and files. No accounts, orders or payments are created. <Link href="/privacy">Privacy notice</Link></p>
+          <details>
+            <summary><Icon name="layers" size={16} />{current.components.length} components<Icon name="chevron" size={14} /></summary>
+            <nav aria-label="Components used in this example">
+              {docsComponents.filter(item => current.components.includes(item.name)).map(item => (
+                <Link key={item.slug} href={'/docs/' + item.slug} prefetch={false}>
+                  {item.name} <Icon name="arrow" size={13} />
+                </Link>
+              ))}
+            </nav>
+          </details>
+        </div>
+        <div data-example-page={current.slug}>{children}</div>
       </main>
       <nav className="example-pagination" aria-label="Example pagination">
         {prev ? (

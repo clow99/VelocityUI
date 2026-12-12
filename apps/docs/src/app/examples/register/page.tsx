@@ -1,6 +1,7 @@
 'use client'
 
 import { Alert, Button, Card, Checkbox, Divider, Input, Title } from '@velocityuikit/velocityui'
+import Link from 'next/link'
 import { useState } from 'react'
 
 export default function RegisterExamplePage() {
@@ -31,10 +32,10 @@ export default function RegisterExamplePage() {
     <div className="flex flex-col gap-10">
       <div>
         <Title as="h1" size="xl">
-          Register Page
+          Create an account
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A sign-up form built with Card, Input, Checkbox, Alert, Divider, and Button.
+          Try matching passwords and accepting the terms with fictional details.
         </p>
       </div>
 
@@ -58,7 +59,7 @@ export default function RegisterExamplePage() {
                 </svg>
               </div>
               <h2 className="text-lg font-semibold text-vui-text">Create an account</h2>
-              <p className="mt-1 text-sm text-vui-text-muted">Start your free trial today</p>
+              <p className="mt-1 text-sm text-vui-text-muted">Use made-up details for this demo</p>
             </div>
           </Card.Header>
 
@@ -66,7 +67,7 @@ export default function RegisterExamplePage() {
             {success && (
               <div className="mb-4">
                 <Alert variant="success">
-                  Account created! Check your email to verify your address.
+                  Registration simulated. No account or email was created.
                 </Alert>
               </div>
             )}
@@ -75,7 +76,7 @@ export default function RegisterExamplePage() {
                 <Alert variant="danger">{passwordError}</Alert>
               </div>
             )}
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <form autoComplete="off" onSubmit={handleSubmit} onChange={() => { setSuccess(false); setPasswordError('') }} className="flex flex-col gap-4">
               <div className="grid grid-cols-2 gap-3">
                 <Input
                   label="First name"
@@ -101,6 +102,8 @@ export default function RegisterExamplePage() {
                 label="Password"
                 name="password"
                 type="password"
+                autoComplete="new-password"
+                minLength={8}
                 placeholder="••••••••"
                 hint="At least 8 characters"
                 fullWidth
@@ -110,6 +113,8 @@ export default function RegisterExamplePage() {
                 label="Confirm password"
                 name="confirm"
                 type="password"
+                autoComplete="new-password"
+                minLength={8}
                 placeholder="••••••••"
                 fullWidth
                 required
@@ -128,7 +133,7 @@ export default function RegisterExamplePage() {
             <Divider label="or" className="my-4" />
 
             <div className="flex flex-col gap-2">
-              <Button variant="outline" fullWidth>
+              <Button variant="outline" fullWidth disabled={!agreed || loading} onClick={() => { setPasswordError(''); setSuccess(true) }}>
                 <svg
                   width="16"
                   height="16"
@@ -149,9 +154,9 @@ export default function RegisterExamplePage() {
           <Card.Footer>
             <p className="text-center text-sm text-vui-text-muted">
               Already have an account?{' '}
-              <a href="#" className="font-medium text-vui-primary hover:underline">
+              <Link href="/examples/login" className="font-medium text-vui-primary hover:underline">
                 Sign in
-              </a>
+              </Link>
             </p>
           </Card.Footer>
         </Card>

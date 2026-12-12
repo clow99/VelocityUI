@@ -28,12 +28,13 @@ const suggestions = [
   'Help me debug a CSS layout issue',
 ]
 
-const aiResponses = [
-  "That's a great question! React hooks are functions that let you use state and other React features in functional components. The most commonly used hooks are `useState` for managing state, `useEffect` for side effects, and `useContext` for accessing context values. They were introduced in React 16.8 and have become the standard way to write React components.",
-  "Here's a comprehensive approach: First, check your element's `display` property — flexbox and grid solve most layout challenges. Use browser DevTools to inspect the box model (margin, border, padding, content). Common pitfalls include forgetting that margins collapse vertically, that percentage heights need a defined parent height, and that `overflow: hidden` can clip positioned children.",
-  'REST and GraphQL take fundamentally different approaches to API design. REST uses multiple endpoints with fixed data structures, while GraphQL provides a single endpoint where clients specify exactly what data they need. GraphQL reduces over-fetching and under-fetching but adds complexity with schema management. Choose REST for simple CRUD APIs and GraphQL for complex, interconnected data models.',
-  "Absolutely! I'd be happy to help. Could you share the specific code or error you're working with? In the meantime, here are some common debugging strategies: check the console for errors, verify your data flow with logging, use React DevTools to inspect component state, and try isolating the problem in a minimal reproduction.",
-]
+function replyTo(text: string) {
+  if (/python|sort/i.test(text)) return 'Use Python’s sorted() to make a new list. For example, def sort_items(items): return sorted(items) leaves the original list unchanged.'
+  if (/css|layout/i.test(text)) return 'Check the box model in the browser inspector. If a grid column overflows, try minmax(0, 1fr) and set min-width to zero on the child.'
+  if (/graphql|rest\b/i.test(text)) return 'A REST API typically exposes resources at separate URLs. In GraphQL, a query specifies the fields the client needs, such as a project name and the names of its contributors.'
+  if (/react|hook/i.test(text)) return 'React hooks let a component keep state between renders. For a counter, useState(0) returns the current count and a function that updates it. Call that function in the button’s click handler.'
+  return 'This demo has a few scripted replies. Ask about React hooks, sorting a list in Python, REST and GraphQL, or a CSS layout issue.'
+}
 
 function BotAvatar() {
   return (
@@ -61,13 +62,19 @@ export default function AiChatPage() {
     {
       id: 1,
       variant: 'ai',
-      text: "Hello! I'm your AI assistant. I can help you with coding questions, explain concepts, debug issues, and more. What would you like to work on today?",
+      text: "Choose a topic below to try the chat interface.",
       timestamp: 'Just now',
     },
   ])
   const [inputValue, setInputValue] = useState('')
   const [isThinking, setIsThinking] = useState(false)
-  const responseIndex = useRef(0)
+  const pending = useRef<ReturnType<typeof setTimeout>>()
+  const streaming = useRef<ReturnType<typeof setInterval>>()
+  const stop = () => {
+    clearTimeout(pending.current)
+    clearInterval(streaming.current)
+  }
+  useEffect(() => stop, [])
 
   const handleSend = (text: string) => {
     const userMsg: Message = {
@@ -81,10 +88,9 @@ export default function AiChatPage() {
     setIsThinking(true)
 
     const streamingId = Date.now() + 1
-    const fullResponse = aiResponses[responseIndex.current % aiResponses.length]
-    responseIndex.current++
+    const fullResponse = replyTo(text)
 
-    setTimeout(() => {
+    pending.current = setTimeout(() => {
       setIsThinking(false)
       setMessages((prev) => [
         ...prev,
@@ -98,11 +104,11 @@ export default function AiChatPage() {
       ])
 
       let charIndex = 0
-      const interval = setInterval(() => {
+      streaming.current = setInterval(() => {
         charIndex += 3
         if (charIndex >= fullResponse.length) {
           charIndex = fullResponse.length
-          clearInterval(interval)
+          clearInterval(streaming.current)
           setMessages((prev) =>
             prev.map((m) =>
               m.id === streamingId ? { ...m, text: fullResponse, isStreaming: false } : m,
@@ -127,12 +133,11 @@ export default function AiChatPage() {
             AI Assistant
           </Title>
           <Badge variant="primary" size="sm">
-            Beta
+            Simulation
           </Badge>
         </div>
         <p className="mt-2 text-vui-text-muted">
-          An AI chat interface built with ChatWindow, ChatBubble (ai variant), ChatInput, streaming
-          animation, and suggestion chips.
+          Choose a prompt to watch a scripted response stream into the conversation.
         </p>
       </div>
 
@@ -152,6 +157,9 @@ export default function AiChatPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
+                    stop()
+                    setIsThinking(false)
+                    setInputValue('')
                     setMessages([
                       {
                         id: Date.now(),
@@ -196,8 +204,9 @@ export default function AiChatPage() {
                 value={inputValue}
                 onChange={setInputValue}
                 onSend={handleSend}
+                aria-label="Message the demo assistant"
                 placeholder="Ask anything…"
-                disabled={isThinking}
+                disabled={isThinking || messages.some(message => message.isStreaming)}
               />
             </div>
           }

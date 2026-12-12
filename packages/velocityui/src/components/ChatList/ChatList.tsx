@@ -38,9 +38,11 @@ export const ChatList: React.FC<ChatListProps> = ({
     )
   }
 
+  const activeIndex = Math.max(0, conversations.findIndex(item => item.id === activeId))
+
   return (
     <div className={classes} role="listbox" aria-label="Conversations" {...props}>
-      {conversations.map((conv) => {
+      {conversations.map((conv, index) => {
         const isActive = conv.id === activeId
         const itemClasses = [styles.item, isActive ? styles.active : '']
           .filter(Boolean)
@@ -52,8 +54,20 @@ export const ChatList: React.FC<ChatListProps> = ({
             type="button"
             role="option"
             aria-selected={isActive}
+            tabIndex={index === activeIndex ? 0 : -1}
             className={itemClasses}
             onClick={() => onSelect?.(conv.id)}
+            onKeyDown={event => {
+              const last = conversations.length - 1
+              const next = event.key === 'ArrowDown' ? Math.min(index + 1, last)
+                : event.key === 'ArrowUp' ? Math.max(index - 1, 0)
+                : event.key === 'Home' ? 0 : event.key === 'End' ? last : null
+              if (next === null) return
+              event.preventDefault()
+              const options = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="option"]')
+              options?.[next]?.focus()
+              if (next !== index) onSelect?.(conversations[next].id)
+            }}
           >
             <div className={styles.avatarWrapper}>
               {conv.avatar ? (

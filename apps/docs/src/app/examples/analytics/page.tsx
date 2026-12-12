@@ -8,8 +8,9 @@ import {
   Select,
   Tabs,
   Title,
-  Tooltip,
 } from '@velocityuikit/velocityui'
+import { Metrics } from '@/components/examples/Metrics'
+import { Icon } from '@/components/Icon'
 import { downloadReport } from '@/lib/exampleReports'
 import { useState } from 'react'
 
@@ -181,7 +182,7 @@ export default function AnalyticsExamplePage() {
             Analytics
           </Title>
           <p className="mt-2 text-vui-text-muted">
-            A site analytics dashboard built with Card, Badge, Progress, Tabs, Tooltip, and Select.
+            Compare site traffic, popular pages and acquisition channels.
           </p>
         </div>
         <div className="report-actions">
@@ -190,27 +191,13 @@ export default function AnalyticsExamplePage() {
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
           </Select>
-          <Button size="sm" variant="outline" onClick={exportTab}>
+          <Button size="sm" leftIcon={<Icon name="download" size={15} />} variant="outline" onClick={exportTab}>
             Export CSV
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {kpis.map((kpi) => (
-          <Card key={kpi.label} variant="shadow" size="sm">
-            <Card.Body>
-              <p className="text-xs font-medium text-vui-text-muted">{kpi.label}</p>
-              <p className="mt-1 text-xl font-bold text-vui-text sm:text-2xl">{kpi.value}</p>
-              <Tooltip content={kpi.tooltip} placement="bottom">
-                <p className="mt-1 inline-block cursor-default text-xs font-medium trend-gain">
-                  {kpi.change} vs prev period
-                </p>
-              </Tooltip>
-            </Card.Body>
-          </Card>
-        ))}
-      </div>
+      <Metrics items={kpis} />
 
       <Tabs
         value={tab}

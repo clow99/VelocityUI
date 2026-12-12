@@ -1,14 +1,55 @@
 // Only expose options supported by the npm version in release.ts.
-export const playgrounds = ['button', 'input', 'select', 'dialog', 'table'] as const
+export const playgrounds = [
+  'button', 'input', 'select', 'dialog', 'table', 'tabs', 'badge', 'avatar',
+  'progress', 'checkbox', 'switch', 'textarea', 'slider', 'radiogroup',
+] as const
 export type PlaygroundKind = typeof playgrounds[number]
 
 export function isPlayground(slug: string): slug is PlaygroundKind {
   return playgrounds.some(kind => kind === slug)
 }
 
-export const sizes = ['sm', 'md', 'lg'] as const
-export const variants = ['primary', 'secondary', 'outline', 'ghost', 'danger'] as const
-export const fieldStates = ['default', 'error', 'disabled'] as const
+const controls = {
+  size: ['Size', ['sm', 'md', 'lg']],
+  variant: ['Variant', ['primary', 'secondary', 'outline', 'ghost', 'danger']],
+  state: ['State', ['default', 'error', 'disabled']],
+  tabStyle: ['Variant', ['underline', 'pills', 'boxed']],
+  badgeColor: ['Variant', ['default', 'info', 'success', 'warning', 'danger', 'primary']],
+  animation: ['Animation', ['none', 'pulse', 'shine']],
+  shape: ['Shape', ['circle', 'square']],
+  presence: ['Status', ['online', 'away', 'offline', 'none']],
+  color: ['Variant', ['primary', 'success', 'warning', 'danger']],
+  orientation: ['Layout', ['vertical', 'horizontal']],
+} as const
+
+export const choices = {
+  button: ['variant', 'size'],
+  input: ['state', 'size'],
+  select: ['state', 'size'],
+  dialog: ['size'],
+  table: ['size'],
+  tabs: ['tabStyle'],
+  badge: ['badgeColor', 'size', 'animation'],
+  avatar: ['shape', 'size', 'presence'],
+  progress: ['color', 'size'],
+  checkbox: ['size'],
+  switch: ['size'],
+  textarea: ['state', 'size'],
+  slider: ['size'],
+  radiogroup: ['orientation', 'size'],
+} as const satisfies Record<PlaygroundKind, readonly (keyof typeof controls)[]>
+
+export { controls }
+export const progressValues = Array.from({ length: 11 }, (_, i) => i * 10)
+export const plans = [
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'annual', label: 'Annual' },
+]
+export const projectTabs = [
+  { value: 'tasks', label: 'Tasks', children: '3 tasks left before launch.' },
+  { value: 'files', label: 'Files', children: '2 files shared with the team.' },
+  { value: 'team', label: 'Team', children: 'Maya and Sam have edit access.' },
+]
 export const countries = [
   { value: 'us', label: 'United States' },
   { value: 'ca', label: 'Canada' },
@@ -21,10 +62,9 @@ export const members = [
   { name: 'Dan Evans', role: 'Engineer', status: 'Active', joined: '2023-01' },
 ]
 
-export interface Settings {
-  size: typeof sizes[number]
-  variant: typeof variants[number]
-  state: typeof fieldStates[number]
+export type Settings = {
+  [K in keyof typeof controls]: typeof controls[K][1][number]
+} & {
   disabled: boolean
   loading: boolean
   required: boolean
@@ -32,11 +72,19 @@ export interface Settings {
   closeOnOverlayClick: boolean
   striped: boolean
   bordered: boolean
+  dot: boolean
+  showValue: boolean
+  amount: number
+  description: boolean
+  disableTeam: boolean
 }
 
 export const defaults: Settings = {
   size: 'md', variant: 'primary', state: 'default', disabled: false, loading: false,
   required: false, floatingLabel: false, closeOnOverlayClick: true, striped: false, bordered: false,
+  tabStyle: 'underline', disableTeam: false, badgeColor: 'success', animation: 'none', dot: true,
+  presence: 'online', shape: 'circle', color: 'primary', amount: 70, showValue: true,
+  orientation: 'vertical', description: true,
 }
 
 export const toggles = {
@@ -45,6 +93,23 @@ export const toggles = {
   select: { required: 'Required' },
   dialog: { closeOnOverlayClick: 'Close on backdrop' },
   table: { striped: 'Striped', bordered: 'Bordered' },
+  tabs: { disableTeam: 'Disable Team tab' },
+  badge: { dot: 'Status dot' },
+  avatar: {},
+  progress: { showValue: 'Show value' },
+  checkbox: { description: 'Description', disabled: 'Disabled' },
+  switch: { description: 'Description', disabled: 'Disabled' },
+  textarea: { required: 'Required' },
+  slider: { showValue: 'Show value', disabled: 'Disabled' },
+  radiogroup: { required: 'Required' },
+}
+
+export function tabItems(disableTeam: boolean) {
+  return projectTabs.map(item => disableTeam && item.value === 'team' ? { ...item, disabled: true } : item)
+}
+
+export const badgeLabels = {
+  default: 'Draft', info: 'In review', success: 'Published', warning: 'Pending', danger: 'Failed', primary: 'Featured',
 }
 
 // The rendered controls and the TSX serializer use the same primitive props.
@@ -68,18 +133,42 @@ export function playgroundProps(s: Settings) {
       size: s.size, closeOnOverlayClick: s.closeOnOverlayClick,
     },
     table: { size: s.size, striped: s.striped, bordered: s.bordered },
+    tabs: { variant: s.tabStyle },
+    badge: { variant: s.badgeColor, size: s.size, animation: s.animation, dot: s.dot },
+    avatar: {
+      name: 'Maya Chen', size: s.size, shape: s.shape,
+      status: s.presence === 'none' ? undefined : s.presence,
+    },
+    progress: { label: 'Storage used', value: s.amount, size: s.size, variant: s.color, showValue: s.showValue },
+    checkbox: {
+      label: 'Weekly digest', size: s.size, disabled: s.disabled,
+      description: s.description ? 'Get a summary every Monday.' : undefined,
+    },
+    switch: {
+      label: 'Notifications', size: s.size, disabled: s.disabled,
+      description: s.description ? 'Notify me when someone replies.' : undefined,
+    },
+    textarea: {
+      label: 'Feedback', rows: 3, placeholder: 'What could we improve?', ...field,
+      error: s.state === 'error' ? 'Add a few more details.' : undefined,
+    },
+    slider: { label: 'Volume', size: s.size, step: 5, showValue: s.showValue, disabled: s.disabled },
+    radiogroup: {
+      label: 'Billing cycle', name: 'billing-cycle', size: s.size, orientation: s.orientation, required: s.required,
+    },
   }
 }
 
-function attributes(props: Record<string, string | boolean | undefined>) {
+function attributes(props: Record<string, string | boolean | number | undefined>) {
   return Object.entries(props).flatMap(([name, value]) => {
     if (value === undefined || (value === false && name !== 'closeOnOverlayClick')) return []
     if (typeof value === 'boolean') return [value ? name : name + '={false}']
+    if (typeof value === 'number') return [name + '={' + value + '}']
     return [name + '=' + JSON.stringify(value)]
   })
 }
 
-function literalRows(rows: Record<string, string>[]) {
+function literalRows(rows: Record<string, string | boolean>[]) {
   return rows.map(row => {
     const fields = Object.entries(row).map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
     return `  { ${fields.join(', ')} },`
@@ -96,31 +185,71 @@ export function playgroundSource(kind: PlaygroundKind, settings: Settings) {
 export default function Example() {
   return <Button ${attrs.join(' ')}>Continue</Button>
 }`
-    case 'input':
-      return start + `import { Input } from '@velocityuikit/velocityui'
+    case 'badge':
+      return start + `import { Badge } from '@velocityuikit/velocityui'
+
+export default function Example() {
+  return <Badge ${attrs.join(' ')}>${badgeLabels[settings.badgeColor]}</Badge>
+}`
+    case 'checkbox':
+    case 'switch':
+    case 'progress':
+    case 'avatar':
+    case 'textarea':
+    case 'input': {
+      const name = kind[0].toUpperCase() + kind.slice(1)
+      return start + `import { ${name} } from '@velocityuikit/velocityui'
 
 export default function Example() {
   return (
-    <Input
+    <${name}
       ${attrs.join('\n      ')}
     />
   )
 }`
-    case 'select':
-      return start + `import { Select } from '@velocityuikit/velocityui'
+    }
+    case 'slider':
+      return start + `import { useState } from 'react'
+import { Slider } from '@velocityuikit/velocityui'
 
-const countries = [
-${literalRows(countries)}
+export default function Example() {
+  const [volume, setVolume] = useState(65)
+  return (
+    <Slider
+      ${attrs.join('\n      ')}
+      value={volume}
+      onChange={setVolume}
+    />
+  )
+}`
+    case 'tabs':
+      return start + `import { Tabs } from '@velocityuikit/velocityui'
+
+const items = [
+${literalRows(tabItems(settings.disableTeam))}
+]
+
+export default function Example() {
+  return <Tabs ${attrs.join(' ')} items={items} />
+}`
+    case 'radiogroup':
+    case 'select': {
+      const name = kind === 'select' ? 'Select' : 'RadioGroup'
+      return start + `import { ${name} } from '@velocityuikit/velocityui'
+
+const options = [
+${literalRows(kind === 'select' ? countries : plans)}
 ]
 
 export default function Example() {
   return (
-    <Select
+    <${name}
       ${attrs.join('\n      ')}
-      options={countries}
+      options={options}
     />
   )
 }`
+    }
     case 'dialog':
       return start + `import { useState } from 'react'
 import { Button, Dialog } from '@velocityuikit/velocityui'

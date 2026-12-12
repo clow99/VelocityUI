@@ -1179,6 +1179,20 @@ svg {
 .filter-options button:hover {
   background: var(--vui-surface-muted);
 }
+.filter-options .playground-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+  border-color: var(--vui-border);
+  background: var(--vui-surface);
+}
+.playground-mark {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 6px;
+  color: var(--vui-primary);
+}
 .filter-options button[aria-pressed='true'] {
   background: var(--vui-primary-soft);
   color: var(--vui-primary);
@@ -1244,6 +1258,8 @@ svg {
   border-radius: 12px 12px 0 0;
   border-bottom: 1px solid var(--vui-border);
   background: color-mix(in srgb, var(--vui-surface-muted) 75%, var(--vui-surface));
+  background-image: radial-gradient(color-mix(in srgb, var(--vui-text) 9%, transparent) .75px, transparent .9px);
+  background-size: 14px 14px;
   font-size: 12px;
   color: var(--vui-text);
   pointer-events: none;
@@ -1343,9 +1359,60 @@ svg {
 }
 .example-main {
   max-width: 1240px;
-  padding: 44px 40px;
+  padding: 20px 40px 44px;
   min-width: 0;
   margin: auto;
+}
+.example-info {
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--vui-border);
+  padding-bottom: 14px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 10px 16px;
+}
+.example-info .example-data-notice {
+  margin: 0;
+  padding: 7px 0;
+  color: var(--vui-text-muted);
+  font-size: 12px;
+  line-height: 1.7;
+  border: none;
+}
+.example-info details { display: contents; }
+.example-info summary, .example-info nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--vui-border);
+  border-radius: 8px;
+  background: var(--vui-surface);
+  color: var(--vui-text);
+  font-size: 13px;
+  cursor: pointer;
+  justify-self: start;
+}
+.example-info summary::-webkit-details-marker { display: none; }
+.example-info summary svg:last-child { transform: rotate(90deg); }
+.example-info details[open] summary svg:last-child { transform: rotate(-90deg); }
+.example-info nav {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.example-info summary:hover, .example-info details[open] summary, .example-info nav a:hover {
+  color: var(--vui-primary);
+  border-color: var(--vui-primary);
+}
+@media (max-width: 760px) {
+  .example-info { display: block; margin-bottom: 20px; }
+  .example-info .example-data-notice { padding: 0 0 10px; }
+  .example-info details { display: block; }
+  .example-info nav { margin-top: 10px; }
 }
 .report-actions {
   display: grid;
@@ -1831,6 +1898,7 @@ svg {
     font-size: 12px;
     padding-inline: 7px;
   }
+  .filter-options .playground-filter { margin-left: 0; }
   .example-toolbar {
     padding: 12px 20px;
     gap: 12px;
@@ -1839,7 +1907,7 @@ svg {
     display: none;
   }
   .example-main {
-    padding: 30px 20px;
+    padding: 16px 20px 30px;
     overflow-wrap: anywhere;
   }
   .example-pagination {

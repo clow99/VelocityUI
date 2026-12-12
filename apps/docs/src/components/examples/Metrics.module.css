@@ -1,0 +1,48 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.grid .metric {
+  overflow: visible;
+  color: var(--vui-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.metric:focus-within, .metric:hover { z-index: 1; }
+.metric strong {
+  display: block;
+  font-size: clamp(22px, 2.3vw, 30px);
+  font-weight: 600;
+  color: var(--vui-text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+  margin: 5px 0 9px;
+}
+.trend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.trend [tabindex] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background-color: color-mix(in srgb, currentColor 6%, var(--vui-surface));
+}
+@media (max-width: 960px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 580px) {
+  .grid .metric { --vui-panel-space-md: 12px; font-size: 12px; }
+  .metric strong { font-size: clamp(18px, 5.6vw, 23px); }
+  .trend { font-size: 11px; }
+  .trend [tabindex] { padding: 2px 4px; }
+  .trend [tabindex] svg { display: none; }
+}

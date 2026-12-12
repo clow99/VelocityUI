@@ -55,7 +55,20 @@
   align-items: center;
   gap: 12px;
 }
-.live > span { background: var(--vui-surface-muted); padding-inline: 5px; }
+.stage[data-demo="button"] .live > span { background: var(--vui-surface-muted); padding-inline: 5px; }
+.stage:is([data-demo="tabs"], [data-demo="progress"], [data-demo="checkbox"], [data-demo="switch"], [data-demo="slider"], [data-demo="radiogroup"]) .live {
+  padding: 20px;
+  background: var(--vui-surface);
+  border: 1px solid var(--vui-border);
+  border-radius: 13px;
+  box-shadow: var(--vui-shadow-sm);
+  font-size: 14px;
+}
+.stage[data-demo="tabs"] .live { width: min(100%, 410px); align-items: stretch; }
+.stage[data-demo="radiogroup"] .live { align-items: stretch; }
+.range { display: grid; gap: 5px; font-size: 13px; grid-column: 1 / -1; }
+.range span { display: flex; justify-content: space-between; gap: 6px; }
+.range input { accent-color: var(--vui-primary); width: 100%; min-height: 24px; }
 .settings {
   display: flex;
   flex-direction: column;
@@ -164,6 +177,8 @@
   .source pre { font-size: 12px; padding: 13px; }
 }
 @container (max-width: 315px) {
+  .stage[data-demo="tabs"] { padding-inline: 6px; }
+  .stage[data-demo="tabs"] .live { padding: 8px; }
   .header { gap: 7px; padding-inline: 10px; }
   .header h2 { font-size: 13px; gap: 6px; }
   .header > span { font-size: 10px; }

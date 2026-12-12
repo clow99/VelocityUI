@@ -1,14 +1,15 @@
 import { pageExamples } from './navigation'
+import { exampleComponents } from './exampleComponents'
 
 const details: Record<string, { description: string; features: string[] }> = {
   login: {
     description:
-      'A welcoming sign-in flow with clear fields, validation, and helpful feedback.',
-    features: ['Email sign-in', 'Validation'],
+      'Try signing in with sample details or test an invalid password.',
+    features: ['Email sign-in', 'Validation', 'Sample data'],
   },
   register: {
     description:
-      'Help new users get started with a complete account creation form.',
+      'Validate a pair of passwords and review the terms before signing up.',
     features: ['Password confirmation', 'Form feedback'],
   },
   'forgot-password': {
@@ -18,8 +19,8 @@ const details: Record<string, { description: string; features: string[] }> = {
   },
   dashboard: {
     description:
-      'A clear view of revenue, recent orders, and the people behind them.',
-    features: ['Metric cards', 'Data tables', 'Export dialog'],
+      'Filter recent orders, sort by amount and export the matching rows.',
+    features: ['Metric cards', 'Order search', 'CSV & JSON'],
   },
   analytics: {
     description:
@@ -33,13 +34,13 @@ const details: Record<string, { description: string; features: string[] }> = {
   },
   form: {
     description:
-      'A considered contact form with helpful validation and feedback.',
+      'Choose a topic, write a message and set a preferred reply method.',
     features: ['Validation', 'Contact preferences'],
   },
   checkout: {
     description:
-      'Take an order from delivery details through payment and confirmation.',
-    features: ['Step-by-step flow', 'Order summary'],
+      'Compare delivery costs and review the total before placing a demo order.',
+    features: ['Step-by-step flow', 'Order summary', 'Shipping'],
   },
   survey: {
     description:
@@ -83,7 +84,7 @@ const details: Record<string, { description: string; features: string[] }> = {
   },
   'direct-messages': {
     description:
-      'Keep conversations moving with a responsive messaging workspace.',
+      'Switch conversations, pick up a draft and react to a message.',
     features: ['Conversations', 'Attachments', 'Reactions'],
   },
   'ai-chat': {
@@ -93,8 +94,8 @@ const details: Record<string, { description: string; features: string[] }> = {
   },
   'team-chat': {
     description:
-      'Bring the team into one conversation with channels, threads, and reactions.',
-    features: ['Channels', 'Threads', 'Reactions'],
+      'Open a thread, react to an update and see who’s online.',
+    features: ['Presence', 'Threads', 'Reactions'],
   },
 }
 
@@ -102,6 +103,7 @@ export const examples = pageExamples.flatMap((group) =>
   group.pages.map((page) => ({
     ...page,
     category: group.label,
+    components: exampleComponents[page.slug],
     ...details[page.slug],
     href: `/examples/${page.slug}`,
     preview: `/examples/previews/${page.slug}.webp`,
@@ -111,10 +113,10 @@ export type Example = (typeof examples)[number]
 
 export function matchesExample(example: Example, query: string) {
   const text =
-    `${example.name} ${example.category} ${example.description} ${example.features.join(' ')}`.toLowerCase()
+    `${example.name} ${example.slug} ${example.category} ${example.description} ${example.features.join(' ')} ${example.components.join(' ')}`.toLowerCase()
   return query
     .trim()
     .toLowerCase()
-    .split(/\s+/)
+    .split(/[\s_-]+/)
     .every((word) => text.includes(word))
 }

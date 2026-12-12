@@ -22,10 +22,10 @@ export default function FormExamplePage() {
     <div className="flex flex-col gap-8">
       <div>
         <Title as="h1" size="xl">
-          Form Page
+          Contact form
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A contact form built with Input, Textarea, Select, RadioGroup, Checkbox, Alert, and Button.
+          Select a topic and choose how you’d like to hear back.
         </p>
       </div>
 
@@ -35,18 +35,22 @@ export default function FormExamplePage() {
             <Card.Header>
               <h2 className="text-base font-semibold text-vui-text">Contact Us</h2>
               <p className="mt-0.5 text-sm text-vui-text-muted">
-                Fill out the form below and we&apos;ll get back to you within 24 hours.
+                Try a sample request. Choose Phone to make the phone number required.
               </p>
             </Card.Header>
             <Card.Body>
               {submitted && (
                 <div className="mb-4">
                   <Alert variant="success">
-                    Your message has been sent! We&apos;ll be in touch soon.
+                    Demo complete. Your message stayed in this browser.
                   </Alert>
                 </div>
               )}
-              <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <form autoComplete="off" onSubmit={handleSubmit} onReset={() => {
+                setNewsletter(false)
+                setContactMethod('email')
+                setSubmitted(false)
+              }} onChange={() => setSubmitted(false)} className="flex flex-col gap-4">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Input label="First name" placeholder="Alice" fullWidth required />
                   <Input label="Last name" placeholder="Johnson" fullWidth required />
@@ -56,7 +60,8 @@ export default function FormExamplePage() {
                   label="Phone"
                   type="tel"
                   placeholder="+1 (555) 000-0000"
-                  hint="Optional — for urgent inquiries"
+                  required={contactMethod === 'phone'}
+                  hint={contactMethod === 'phone' ? 'Required for a phone reply' : 'Optional'}
                   fullWidth
                 />
                 <Select label="Subject" fullWidth required>
@@ -91,7 +96,7 @@ export default function FormExamplePage() {
                   onChange={(e) => setNewsletter(e.target.checked)}
                 />
                 <div className="flex justify-end gap-2">
-                  <Button variant="outline" type="reset">
+                  <Button variant="outline" type="reset" disabled={loading}>
                     Clear
                   </Button>
                   <Button type="submit" loading={loading}>

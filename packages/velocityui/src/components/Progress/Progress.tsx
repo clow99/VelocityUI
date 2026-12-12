@@ -19,9 +19,12 @@ export const Progress: React.FC<ProgressProps> = ({
   label,
   showValue = false,
   className,
+  'aria-label': accessibleLabel,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
   ...props
 }) => {
-  const clamped = Math.min(100, Math.max(0, value))
+  const clamped = Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 0
 
   return (
     <div className={[styles.wrapper, className ?? ''].filter(Boolean).join(' ')} {...props}>
@@ -37,7 +40,9 @@ export const Progress: React.FC<ProgressProps> = ({
         aria-valuenow={clamped}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={label ?? `${clamped}%`}
+        aria-label={accessibleLabel ?? label ?? `${clamped}%`}
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
       >
         <div
           className={[styles.bar, styles[variant]].filter(Boolean).join(' ')}

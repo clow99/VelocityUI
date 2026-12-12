@@ -6,6 +6,7 @@ import { useState } from 'react'
 export function NumberInputPreview() {
   const [qty, setQty] = useState(1)
   const [age, setAge] = useState(0)
+  const [count, setCount] = useState(5)
 
   return (
     <div className="flex flex-col gap-6">
@@ -20,9 +21,9 @@ export function NumberInputPreview() {
       <div>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-vui-text-subtle">Sizes</p>
         <div className="flex flex-col gap-3">
-          <NumberInput value={5} onChange={() => {}} size="sm" />
-          <NumberInput value={5} onChange={() => {}} size="md" />
-          <NumberInput value={5} onChange={() => {}} size="lg" />
+          {(['sm', 'md', 'lg'] as const).map(size => (
+            <NumberInput key={size} value={count} onChange={setCount} size={size} label={size} />
+          ))}
         </div>
       </div>
     </div>

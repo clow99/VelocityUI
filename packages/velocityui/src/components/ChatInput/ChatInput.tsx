@@ -28,7 +28,9 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
   (
     {
       value,
+      defaultValue,
       onChange,
+      onKeyDown,
       onSend,
       onAttach,
       maxRows = 5,
@@ -43,8 +45,10 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
     },
     ref
   ) => {
-    const internalRef = useRef<HTMLTextAreaElement>(null)
-    const textareaRef = (ref as React.RefObject<HTMLTextAreaElement>) ?? internalRef
+    const textareaRef = useRef<HTMLTextAreaElement>(null)
+    React.useImperativeHandle(ref, () => textareaRef.current!)
+    const [draft, setDraft] = React.useState(String(defaultValue ?? ''))
+    const text = value ?? draft
 
     const adjustHeight = useCallback(() => {
       const el = textareaRef.current
@@ -57,41 +61,47 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
 
     useEffect(() => {
       adjustHeight()
-    }, [value, adjustHeight])
+    }, [text, adjustHeight])
 
     const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      if (value === undefined) setDraft(e.target.value)
       onChange?.(e.target.value)
-      adjustHeight()
     }
 
     const handleSend = () => {
-      const currentValue = textareaRef.current?.value ?? value ?? ''
-      if (currentValue.trim() && onSend) {
-        onSend(currentValue.trim())
+      if (!disabled && text.trim() && onSend) {
+        onSend(text.trim())
+        if (value === undefined) setDraft('')
+        textareaRef.current?.focus()
       }
     }
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-      if (sendOnEnter && e.key === 'Enter' && !e.shiftKey) {
+      onKeyDown?.(e)
+      if (onSend && sendOnEnter && e.key === 'Enter' && !e.shiftKey && !e.defaultPrevented && !e.nativeEvent.isComposing) {
         e.preventDefault()
         handleSend()
       }
-      props.onKeyDown?.(e)
     }
 
     const rootClasses = [styles.root, disabled ? styles.disabled : '', className ?? '']
       .filter(Boolean)
       .join(' ')
 
-    const hasValue = (value ?? textareaRef.current?.value ?? '').trim().length > 0
-
     return (
       <div className={rootClasses}>
         {leftSlot && <div className={styles.slot}>{leftSlot}</div>}
+        {onAttach && (
+          <button type="button" className={styles.attachButton} aria-label="Attach file" disabled={disabled} onClick={onAttach}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+              <path d="m20 11-9 9a5.66 5.66 0 0 1-8-8L13 2a4.24 4.24 0 1 1 6 6L9 18a2.12 2.12 0 0 1-3-3l9-9" />
+            </svg>
+          </button>
+        )}
         <textarea
           ref={textareaRef}
           className={styles.textarea}
-          value={value}
+          value={text}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
@@ -105,7 +115,7 @@ export const ChatInput = React.forwardRef<HTMLTextAreaElement, ChatInputProps>(
             type="button"
             className={styles.sendButton}
             onClick={handleSend}
-            disabled={disabled || !hasValue}
+            disabled={disabled || !onSend || !text.trim()}
             aria-label="Send message"
           >
             <SendIcon />

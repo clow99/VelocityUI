@@ -1,12 +1,13 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { Input, Select } from '@velocityuikit/velocityui'
+import { Avatar, Badge, Checkbox, Input, Progress, RadioGroup, Select, Slider, Switch, Tabs, Textarea } from '@velocityuikit/velocityui'
 import { CopyButton } from '@/components/CopyButton'
 import { Icon } from '@/components/Icon'
 import { docsVersion } from '@/lib/release'
 import {
-  countries, defaults, fieldStates, playgroundProps, playgroundSource, sizes, toggles, variants,
+  badgeLabels, choices, controls, countries, defaults, plans, playgroundProps, playgroundSource,
+  progressValues, tabItems, toggles,
   type PlaygroundKind, type Settings,
 } from '@/lib/playgrounds'
 import { ButtonPlayground } from './ButtonPlayground'
@@ -26,12 +27,22 @@ function Source({ code }: { code: string }) {
 
 function Demo({ kind, settings }: { kind: PlaygroundKind; settings: Settings }) {
   const props = playgroundProps(settings)
+  const [volume, setVolume] = useState(65)
   switch (kind) {
     case 'button': return <ButtonPlayground {...props.button} />
     case 'input': return <Input {...props.input} />
     case 'select': return <Select {...props.select} options={countries} />
     case 'dialog': return <DialogPreview {...props.dialog} />
     case 'table': return <TablePreview {...props.table} />
+    case 'tabs': return <Tabs {...props.tabs} items={tabItems(settings.disableTeam)} />
+    case 'progress': return <Progress {...props.progress} />
+    case 'badge': return <Badge {...props.badge}>{badgeLabels[settings.badgeColor]}</Badge>
+    case 'avatar': return <Avatar {...props.avatar} />
+    case 'checkbox': return <Checkbox {...props.checkbox} />
+    case 'switch': return <Switch {...props.switch} />
+    case 'textarea': return <Textarea {...props.textarea} />
+    case 'slider': return <Slider {...props.slider} value={volume} onChange={setVolume} />
+    case 'radiogroup': return <RadioGroup {...props.radiogroup} options={plans} />
   }
 }
 
@@ -43,11 +54,11 @@ export function Playground({ kind, name }: { kind: PlaygroundKind; name: string 
   const codeId = useId()
   const source = playgroundSource(kind, settings)
   const lines = source.split('\n').length
-  const field = kind === 'input' || kind === 'select'
 
-  function choice(key: 'variant' | 'size' | 'state', label: string, values: readonly string[]) {
+  function choice(key: keyof typeof controls) {
+    const [label, values] = controls[key]
     return (
-      <label className={styles.select}>
+      <label className={styles.select} key={key}>
         {label}
         <select
           value={settings[key]}
@@ -87,9 +98,17 @@ export function Playground({ kind, name }: { kind: PlaygroundKind; name: string 
           </div>
         </div>
         <div className={styles.settings} role="group" aria-label="Playground settings">
-          {kind === 'button' && choice('variant', 'Variant', variants)}
-          {field && choice('state', 'State', fieldStates)}
-          {choice('size', 'Size', sizes)}
+          {choices[kind].map(choice)}
+          {kind === 'progress' && (
+            <label className={styles.range}>
+              <span>Value <b>{settings.amount}%</b></span>
+              <input
+                type="range" min={progressValues[0]} max={progressValues.at(-1)} step={progressValues[1]}
+                aria-label="Progress value" value={settings.amount}
+                onChange={event => setSettings({ ...settings, amount: event.target.valueAsNumber })}
+              />
+            </label>
+          )}
           {Object.entries(toggles[kind]).map(([key, label]) => (
             <label key={key} className={styles.option}>
               <input

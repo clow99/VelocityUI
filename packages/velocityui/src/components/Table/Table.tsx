@@ -10,12 +10,15 @@ export interface TableColumn<T = Record<string, unknown>> {
   key: string
   header: string
   sortable?: boolean
+  rowHeader?: boolean
   render?: (value: unknown, row: T, index: number) => React.ReactNode
 }
 
 export interface TableProps<T = Record<string, unknown>> extends React.HTMLAttributes<HTMLDivElement> {
   columns: TableColumn<T>[]
   data: T[]
+  getRowKey?: (row: T, index: number) => React.Key
+  emptyMessage?: React.ReactNode
   sortKey?: string
   sortDir?: SortDirection
   onSort?: (key: string, dir: SortDirection) => void
@@ -45,6 +48,8 @@ const SortNeutralIcon = () => (
 export function Table<T = Record<string, unknown>>({
   columns,
   data,
+  getRowKey,
+  emptyMessage = 'No data available.',
   sortKey,
   sortDir,
   onSort,
@@ -52,6 +57,9 @@ export function Table<T = Record<string, unknown>>({
   bordered = false,
   size = 'md',
   className,
+  'aria-label': label,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
   ...props
 }: TableProps<T>) {
   const handleHeaderClick = (col: TableColumn<T>) => {
@@ -75,7 +83,7 @@ export function Table<T = Record<string, unknown>>({
       className={[styles.wrapper, className ?? ''].filter(Boolean).join(' ')}
       {...props}
     >
-      <table className={tableClasses}>
+      <table className={tableClasses} aria-label={label} aria-labelledby={labelledBy} aria-describedby={describedBy}>
         <thead>
           <tr>
             {columns.map((col) => {
@@ -116,15 +124,18 @@ export function Table<T = Record<string, unknown>>({
           {data.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className={styles.empty}>
-                No data available.
+                {emptyMessage}
               </td>
             </tr>
           ) : (
             data.map((row, rowIndex) => (
-              <tr key={rowIndex} className={styles.tr}>
+              <tr key={getRowKey?.(row, rowIndex) ?? rowIndex} className={styles.tr}>
                 {columns.map((col) => {
                   const raw = (row as Record<string, unknown>)[col.key]
                   const cell = col.render ? col.render(raw, row, rowIndex) : (raw as React.ReactNode)
+                  if (col.rowHeader) {
+                    return <th key={col.key} scope="row" className={styles.td}>{cell}</th>
+                  }
                   return (
                     <td key={col.key} className={styles.td}>
                       {cell}

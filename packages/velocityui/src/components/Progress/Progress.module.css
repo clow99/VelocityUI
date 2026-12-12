@@ -7,17 +7,21 @@
 
 .labelRow {
   display: flex;
+  gap: .75rem;
   justify-content: space-between;
   align-items: center;
 }
 
 .label {
+  overflow-wrap: anywhere;
   font-size: var(--vui-font-size-sm, 0.8125rem);
   color: var(--vui-text-muted, #334155);
   font-weight: 500;
 }
 
 .value {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
   font-size: var(--vui-font-size-sm, 0.8125rem);
   color: var(--vui-text-subtle, #64748b);
   font-weight: 500;
@@ -44,3 +48,7 @@
 .success { background-color: var(--vui-success-text, #15803d); }
 .warning { background-color: var(--vui-warning-text, #b45309); }
 .danger  { background-color: var(--vui-danger, #ef4444); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { transition: none; }
+}

@@ -13,9 +13,10 @@ export interface ChatWindowProps extends React.HTMLAttributes<HTMLDivElement> {
 export const ChatWindow = React.forwardRef<HTMLDivElement, ChatWindowProps>(
   ({ header, footer, autoScroll = true, children, className, ...props }, ref) => {
     const messagesRef = useRef<HTMLDivElement>(null)
+    const following = useRef(true)
 
     useEffect(() => {
-      if (autoScroll && messagesRef.current) {
+      if (autoScroll && following.current && messagesRef.current) {
         messagesRef.current.scrollTop = messagesRef.current.scrollHeight
       }
     }, [children, autoScroll])
@@ -25,7 +26,14 @@ export const ChatWindow = React.forwardRef<HTMLDivElement, ChatWindowProps>(
     return (
       <div ref={ref} className={classes} {...props}>
         {header && <div className={styles.header}>{header}</div>}
-        <div ref={messagesRef} className={styles.messages}>
+        <div
+          ref={messagesRef}
+          className={styles.messages}
+          onScroll={({ currentTarget }) => {
+            const { scrollHeight, clientHeight, scrollTop } = currentTarget
+            following.current = scrollHeight - clientHeight - scrollTop <= 32
+          }}
+        >
           {children}
         </div>
         {footer && <div className={styles.footer}>{footer}</div>}

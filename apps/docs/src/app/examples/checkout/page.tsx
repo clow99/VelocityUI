@@ -1,239 +1,166 @@
 'use client'
 
 import { Button, Card, Divider, Input, RadioGroup, Select, Stepper, Title } from '@velocityuikit/velocityui'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { Icon } from '@/components/Icon'
 
-const steps = [
-  { label: 'Shipping', description: 'Delivery address' },
-  { label: 'Payment', description: 'Card details' },
-  { label: 'Review', description: 'Confirm order' },
+const steps = [{ label: 'Shipping' }, { label: 'Payment' }, { label: 'Review' }]
+const cart = [
+  { name: 'Wireless Headphones', qty: 1, price: 8999 },
+  { name: 'USB-C Hub', qty: 2, price: 4900 },
+  { name: 'Desk Mat XL', qty: 1, price: 3499 },
 ]
-
-const cartItems = [
-  { name: 'Wireless Headphones', qty: 1, price: 89.99 },
-  { name: 'USB-C Hub', qty: 2, price: 49.0 },
-  { name: 'Desk Mat XL', qty: 1, price: 34.99 },
+const delivery = [
+  { value: 'standard', label: 'Standard (5–7 days)', price: 0 },
+  { value: 'express', label: 'Express (2–3 days)', price: 999 },
+  { value: 'overnight', label: 'Overnight', price: 2499 },
 ]
-
-const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.qty, 0)
-const shipping = 0
-const tax = parseFloat((subtotal * 0.08).toFixed(2))
-const total = subtotal + shipping + tax
-
-function ShippingStep({ onNext }: { onNext: () => void }) {
-  return (
-    <form
-      autoComplete="off"
-      onSubmit={(e) => {
-        e.preventDefault()
-        onNext()
-      }}
-      className="flex flex-col gap-4"
-    >
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="First name" placeholder="Alice" fullWidth required />
-        <Input label="Last name" placeholder="Johnson" fullWidth required />
-      </div>
-      <Input label="Email" type="email" placeholder="you@example.com" fullWidth required />
-      <Input label="Address" placeholder="123 Main St" fullWidth required />
-      <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-2">
-          <Input label="City" placeholder="San Francisco" fullWidth required />
-        </div>
-        <Input label="ZIP code" placeholder="94103" fullWidth required />
-      </div>
-      <Select label="Country" fullWidth required>
-        <option value="us">United States</option>
-        <option value="ca">Canada</option>
-        <option value="gb">United Kingdom</option>
-        <option value="au">Australia</option>
-      </Select>
-      <RadioGroup
-        name="shipping-method"
-        label="Shipping method"
-        defaultValue="standard"
-        options={[
-          { value: 'standard', label: 'Standard (5–7 days) — Free' },
-          { value: 'express', label: 'Express (2–3 days) — $9.99' },
-          { value: 'overnight', label: 'Overnight — $24.99' },
-        ]}
-      />
-      <div className="flex justify-end pt-2">
-        <Button type="submit">Continue to Payment</Button>
-      </div>
-    </form>
-  )
+const methods = [
+  { value: 'card', label: 'Credit / Debit card' },
+  { value: 'paypal', label: 'PayPal' },
+  { value: 'apple', label: 'Apple Pay' },
+]
+const sample = {
+  first: 'Maya', last: 'Chen', email: 'maya@example.com', address: '24 Sample Street',
+  city: 'Toronto', postal: 'M5V 2T6', country: 'Canada',
 }
+const empty = { first: '', last: '', email: '', address: '', city: '', postal: '', country: 'United States' }
+const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
+const tax = Math.round(subtotal * 0.08)
+const dollars = (cents: number) => '$' + (cents / 100).toFixed(2)
 
-function PaymentStep({ onNext, onBack }: { onNext: () => void; onBack: () => void }) {
-  return (
-    <form
-      autoComplete="off"
-      onSubmit={(e) => {
-        e.preventDefault()
-        onNext()
-      }}
-      className="flex flex-col gap-4"
-    >
-      <RadioGroup
-        name="payment-method"
-        label="Payment method"
-        defaultValue="card"
-        options={[
-          { value: 'card', label: 'Credit / Debit card' },
-          { value: 'paypal', label: 'PayPal' },
-          { value: 'apple', label: 'Apple Pay' },
-        ]}
-      />
-      <Divider />
-      <Input label="Demo cardholder name" value="Demo User" readOnly fullWidth />
-      <Input
-        label="Demo card number"
-        value="0000 0000 0000 0000"
-        readOnly
-        fullWidth
-      />
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="Demo expiry date" value="12 / 99" readOnly fullWidth />
-        <Input label="Demo CVC" value="000" readOnly fullWidth />
-      </div>
-      <div className="flex justify-between pt-2">
-        <Button variant="outline" type="button" onClick={onBack}>Back</Button>
-        <Button type="submit">Review Order</Button>
-      </div>
-    </form>
-  )
-}
+export default function CheckoutExamplePage() {
+  const [step, setStep] = useState(1)
+  const [address, setAddress] = useState(empty)
+  const [shipping, setShipping] = useState(delivery[0])
+  const [payment, setPayment] = useState(methods[0])
+  const heading = useRef<HTMLHeadingElement>(null)
+  const total = subtotal + tax + shipping.price
 
-function ReviewStep({ onBack, onPlace }: { onBack: () => void; onPlace: () => void }) {
-  const [placing, setPlacing] = useState(false)
-
-  const handlePlace = () => {
-    setPlacing(true)
-    setTimeout(() => {
-      setPlacing(false)
-      onPlace()
-    }, 1400)
+  function go(next: number) {
+    setStep(next)
+    requestAnimationFrame(() => heading.current?.focus())
   }
+
+  const field = (key: keyof typeof address, label: string) => (
+    <Input label={label} type={key === 'email' ? 'email' : 'text'} fullWidth required
+      placeholder={sample[key]} value={address[key]}
+      onChange={event => setAddress({ ...address, [key]: event.target.value })} />
+  )
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <p className="mb-3 text-sm font-semibold text-vui-text">Order summary</p>
-        <div className="flex flex-col gap-2">
-          {cartItems.map((item) => (
-            <div key={item.name} className="flex items-center justify-between text-sm">
-              <span className="text-vui-text">
-                {item.name}{' '}
-                <span className="text-vui-text-muted">×{item.qty}</span>
-              </span>
-              <span className="font-medium text-vui-text">
-                ${(item.price * item.qty).toFixed(2)}
-              </span>
-            </div>
-          ))}
-        </div>
-        <Divider className="my-3" />
-        <div className="flex flex-col gap-1.5 text-sm">
-          <div className="flex justify-between text-vui-text-muted">
-            <span>Subtotal</span>
-            <span>${subtotal.toFixed(2)}</span>
-          </div>
-          <div className="flex justify-between text-vui-text-muted">
-            <span>Shipping</span>
-            <span className="text-green-600">Free</span>
-          </div>
-          <div className="flex justify-between text-vui-text-muted">
-            <span>Tax (8%)</span>
-            <span>${tax.toFixed(2)}</span>
-          </div>
-          <Divider className="my-1" />
-          <div className="flex justify-between font-semibold text-vui-text">
-            <span>Total</span>
-            <span>${total.toFixed(2)}</span>
-          </div>
-        </div>
+        <Title as="h1" size="xl">Checkout</Title>
+        <p className="mt-2 text-vui-text-muted">Choose a delivery speed and see your order total update.</p>
       </div>
-      <div className="flex justify-between">
-        <Button variant="outline" onClick={onBack}>Back</Button>
-        <Button loading={placing} onClick={handlePlace}>
-          {placing ? 'Simulating...' : `Simulate order — $${total.toFixed(2)}`}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
-function SuccessState({ onReset }: { onReset: () => void }) {
-  return (
-    <div className="flex flex-col items-center gap-4 py-8 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600 dark:bg-green-900/30">
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M5 13l4 4L19 7" />
-        </svg>
-      </div>
-      <div>
-        <h2 className="text-lg font-semibold text-vui-text">Demo complete</h2>
-        <p className="mt-1 text-sm text-vui-text-muted">
-          No order, payment or confirmation email was created.
-        </p>
-        <p className="mt-1 text-xs text-vui-text-muted">
-          Order #5092 · ${total.toFixed(2)}
-        </p>
-      </div>
-      <Button variant="outline" onClick={onReset}>Start over</Button>
-    </div>
-  )
-}
-
-export default function CheckoutExamplePage() {
-  const [currentStep, setCurrentStep] = useState(1)
-  const [done, setDone] = useState(false)
-
-  const next = () => setCurrentStep((s) => Math.min(s + 1, 3))
-  const back = () => setCurrentStep((s) => Math.max(s - 1, 1))
-
-  return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <Title as="h1" size="xl">
-          Checkout
-        </Title>
-        <p className="mt-2 text-vui-text-muted">
-          A multi-step checkout built with Stepper, Input, RadioGroup, Select, Divider, and Button.
-        </p>
-      </div>
-
-      <div className="mx-auto w-full max-w-xl">
-        {!done && (
-          <div className="mb-8">
-            <Stepper steps={steps} currentStep={currentStep} />
-          </div>
-        )}
-
-        <Card variant="shadow" size="lg">
+      {step === 4 ? (
+        <Card className="mx-auto w-full max-w-lg">
           <Card.Body>
-            {done ? (
-              <SuccessState onReset={() => { setCurrentStep(1); setDone(false) }} />
-            ) : currentStep === 1 ? (
-              <ShippingStep onNext={next} />
-            ) : currentStep === 2 ? (
-              <PaymentStep onNext={next} onBack={back} />
-            ) : (
-              <ReviewStep onBack={back} onPlace={() => setDone(true)} />
-            )}
+            <div className="flex flex-col items-center gap-4 py-8 text-center">
+              <span className="rounded-full bg-vui-primary-soft p-3 text-vui-primary"><Icon name="check" size={28} /></span>
+              <h2 className="text-xl font-semibold" tabIndex={-1} ref={heading}>Demo complete</h2>
+              <p>Order #5092 · {dollars(total)}</p>
+              <p className="text-sm text-vui-text-muted">No order, payment or confirmation email was created.</p>
+              <Button variant="outline" onClick={() => {
+                setAddress(empty)
+                setShipping(delivery[0])
+                setPayment(methods[0])
+                go(1)
+              }}>Start over</Button>
+            </div>
           </Card.Body>
         </Card>
-      </div>
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[1.6fr_1fr]">
+          <Card>
+            <Card.Body>
+              <Stepper steps={steps} currentStep={step} />
+              <form autoComplete="off" className="mt-7 flex flex-col gap-5"
+                onSubmit={event => { event.preventDefault(); go(step + 1) }}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
+                    {['Delivery address', 'Payment method', 'Review your order'][step - 1]}
+                  </h2>
+                  {step === 1 && <Button variant="outline" type="button" size="sm" onClick={() => setAddress(sample)}>Fill sample details</Button>}
+                </div>
+                {step === 1 && (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {field('first', 'First name')}{field('last', 'Last name')}
+                    </div>
+                    {field('email', 'Email')}
+                    {field('address', 'Address')}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {field('city', 'City')}{field('postal', 'Postal / ZIP code')}
+                    </div>
+                    <Select label="Country" fullWidth required value={address.country}
+                      onChange={event => setAddress({ ...address, country: event.target.value })}>
+                      <option>United States</option><option>Canada</option><option>United Kingdom</option><option>Australia</option>
+                    </Select>
+                    <RadioGroup name="shipping-method" label="Shipping method" value={shipping.value}
+                      onChange={value => setShipping(delivery.find(option => option.value === value)!)}
+                      options={delivery.map(option => ({
+                        value: option.value, label: option.label + ' · ' + (option.price ? dollars(option.price) : 'Free'),
+                      }))} />
+                  </>
+                )}
+                {step === 2 && (
+                  <>
+                    <RadioGroup name="payment-method" label="Pay with" value={payment.value}
+                      options={methods} onChange={value => setPayment(methods.find(option => option.value === value)!)} />
+                    {payment.value === 'card' ? (
+                      <>
+                        <Input label="Demo cardholder name" value="Demo User" readOnly fullWidth />
+                        <Input label="Demo card number" value="0000 0000 0000 0000" readOnly fullWidth />
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <Input label="Demo expiry date" value="12 / 99" readOnly fullWidth />
+                          <Input label="Demo CVC" value="000" readOnly fullWidth />
+                        </div>
+                      </>
+                    ) : <p className="text-sm text-vui-text-muted">{payment.label} is simulated. You can continue without signing in.</p>}
+                  </>
+                )}
+                {step === 3 && (
+                  <div className="flex flex-col gap-3 break-words text-sm">
+                    <p><strong>{address.first} {address.last}</strong><br />{address.email}</p>
+                    <p>{address.address}<br />{address.city}, {address.postal}<br />{address.country}</p>
+                    <p>{shipping.label} · {payment.label}</p>
+                    <Button variant="outline" type="button" size="sm" onClick={() => go(1)}>Edit delivery</Button>
+                  </div>
+                )}
+                <div className="flex flex-wrap justify-end gap-3">
+                  {step > 1 && <Button variant="outline" type="button" onClick={() => go(step - 1)}>Back</Button>}
+                  <Button type="submit">
+                    {step === 1 ? 'Continue to Payment' : step === 2 ? 'Review Order' : 'Simulate order · ' + dollars(total)}
+                  </Button>
+                </div>
+              </form>
+            </Card.Body>
+          </Card>
+          <Card className="lg:sticky lg:top-28">
+            <Card.Header><h2 className="font-semibold">Order summary</h2></Card.Header>
+            <Card.Body>
+              <div className="flex flex-col gap-4 text-sm tabular-nums">
+                {cart.map(item => (
+                  <p key={item.name} className="flex justify-between gap-3">
+                    <span>{item.name} × {item.qty}</span>
+                    <span>{dollars(item.price * item.qty)}</span>
+                  </p>
+                ))}
+                <Divider />
+                <p className="flex justify-between">Subtotal <span>{dollars(subtotal)}</span></p>
+                <p className="flex justify-between">Shipping <span>{shipping.price ? dollars(shipping.price) : 'Free'}</span></p>
+                <p className="flex justify-between">Tax (8%) <span>{dollars(tax)}</span></p>
+                <Divider />
+                <p className="flex justify-between text-lg font-semibold" aria-live="polite" aria-atomic="true">
+                  Total <span>{dollars(total)}</span>
+                </p>
+              </div>
+            </Card.Body>
+          </Card>
+        </div>
+      )}
     </div>
   )
 }

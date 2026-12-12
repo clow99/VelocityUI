@@ -48,23 +48,25 @@ export default function TeamExamplePage() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<Role>('Editor')
-  const [inviting, setInviting] = useState(false)
+  const [inviteError, setInviteError] = useState('')
   const [inviteSuccess, setInviteSuccess] = useState(false)
   const [removeId, setRemoveId] = useState<number | null>(null)
   const [removing, setRemoving] = useState(false)
 
   const handleInvite = () => {
-    if (!inviteEmail) return
-    setInviting(true)
-    setTimeout(() => {
-      setInviting(false)
-      setInviteSuccess(true)
-      setInviteEmail('')
-      setTimeout(() => {
-        setInviteSuccess(false)
-        setInviteOpen(false)
-      }, 1500)
-    }, 1200)
+    const email = inviteEmail.trim().toLowerCase()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setInviteError('Enter a valid email address.')
+      return
+    }
+    if (members.some(member => member.email === email)) {
+      setInviteError('This address is already on the team.')
+      return
+    }
+    setMembers(prev => [...prev, {
+      id: Date.now(), name: email.split('@')[0], email, role: inviteRole, status: 'offline', joined: 'Just now',
+    }])
+    setInviteSuccess(true)
   }
 
   const handleRemove = () => {
@@ -85,7 +87,7 @@ export default function TeamExamplePage() {
             <div key={member.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
               <Avatar name={member.name} size="md" status={member.status} />
               <div className="min-w-0">
-                <p className="text-sm font-medium text-vui-text">{member.name}</p>
+                <p className="break-words text-sm font-medium text-vui-text">{member.name}</p>
                 <p className="text-xs text-vui-text-muted break-words">{member.email}</p>
               </div>
               <div className="col-start-2 flex flex-wrap items-center justify-between gap-3 sm:col-start-3">
@@ -140,10 +142,15 @@ export default function TeamExamplePage() {
         <div>
           <Title as="h1" size="xl">Team</Title>
           <p className="mt-2 text-vui-text-muted">
-            A team management page built with Avatar, Badge, Dialog, Select, Tabs, Divider, and Button.
+            Add a sample teammate, assign a role or review recent activity.
           </p>
         </div>
-        <Button className="shrink-0" onClick={() => setInviteOpen(true)}>Invite member</Button>
+        <Button className="shrink-0" onClick={() => {
+          setInviteError('')
+          setInviteEmail('')
+          setInviteRole('Editor')
+          setInviteOpen(true)
+        }}>Invite member</Button>
       </div>
 
       <div className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -183,12 +190,15 @@ export default function TeamExamplePage() {
         open={inviteOpen}
         onClose={() => { setInviteOpen(false); setInviteSuccess(false) }}
         title="Invite team member"
-        description="Send an invitation to add someone to your team."
+        description="Add a fictional member to this demo. No email will be sent."
         size="sm"
       >
         <Dialog.Body>
           {inviteSuccess ? (
-            <Alert variant="success">Invitation sent to {inviteEmail || 'the address'}!</Alert>
+            <div className="flex flex-col gap-4">
+              <Alert variant="success">Added {inviteEmail} as {inviteRole}.</Alert>
+              <Button onClick={() => { setInviteOpen(false); setInviteSuccess(false) }}>Done</Button>
+            </div>
           ) : (
             <div className="flex flex-col gap-4">
               <Input
@@ -196,7 +206,8 @@ export default function TeamExamplePage() {
                 type="email"
                 placeholder="colleague@example.com"
                 value={inviteEmail}
-                onChange={(e) => setInviteEmail(e.target.value)}
+                error={inviteError}
+                onChange={(e) => { setInviteEmail(e.target.value); setInviteError('') }}
                 fullWidth
               />
               <Select
@@ -222,8 +233,8 @@ export default function TeamExamplePage() {
           <Dialog.Footer>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancel</Button>
-              <Button loading={inviting} onClick={handleInvite} disabled={!inviteEmail}>
-                {inviting ? 'Sending...' : 'Send invite'}
+              <Button onClick={handleInvite} disabled={!inviteEmail}>
+                Add member
               </Button>
             </div>
           </Dialog.Footer>

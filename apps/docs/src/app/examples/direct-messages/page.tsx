@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { SampleAttachment, type SampleFile } from '@/components/examples/SampleAttachment'
+import { useEffect, useRef, useState } from 'react'
 import {
   ChatWindow,
   ChatHeader,
@@ -9,7 +10,6 @@ import {
   ChatList,
   ChatTimestamp,
   ChatStatus,
-  ChatAttachment,
   ChatReaction,
   TypingIndicator,
   Title,
@@ -22,7 +22,7 @@ interface Message {
   text: string
   timestamp: string
   status?: 'sent' | 'delivered' | 'read'
-  attachment?: { variant: 'image' | 'file'; fileName: string; fileSize?: string; src?: string }
+  attachment?: SampleFile
   reactions?: { emoji: string; count: number; active: boolean }[]
 }
 
@@ -138,7 +138,7 @@ const initialMessages: Record<string, Message[]> = {
       text: 'Fix is up for review',
       timestamp: '10:10 AM',
       status: 'delivered',
-      attachment: { variant: 'file', fileName: 'fix-auth-race.patch', fileSize: '3.2 KB' },
+      attachment: { variant: 'file', fileName: 'review-notes.txt', text: 'Review notes\nRetried the tests and verified the staging build.\n' },
     },
     { id: 6, variant: 'received', text: 'I pushed the fix to staging', timestamp: '10:30 AM' },
   ],
@@ -156,11 +156,13 @@ const initialMessages: Record<string, Message[]> = {
       timestamp: 'Yesterday',
       attachment: {
         variant: 'image',
-        fileName: 'dashboard-preview.png',
-        src: '/example-preview.svg',
+        fileName: 'dashboard.webp',
+        src: '/examples/previews/dashboard.webp',
       },
     },
   ],
+  '4': [{ id: 1, variant: 'received', text: 'Meeting moved to 3pm', timestamp: '3h' }],
+  '5': [{ id: 1, variant: 'received', text: 'Thanks for the quick turnaround!', timestamp: '1d' }],
 }
 
 function UserAvatar({ name, online }: { name: string; online?: boolean }) {
@@ -179,8 +181,45 @@ function UserAvatar({ name, online }: { name: string; online?: boolean }) {
 export default function DirectMessagesPage() {
   const [activeId, setActiveId] = useState('1')
   const [messages, setMessages] = useState(initialMessages)
-  const [inputValue, setInputValue] = useState('')
-  const [typing, setTyping] = useState(false)
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const [pending, setPending] = useState<Record<string, number>>({})
+  const [unread, setUnread] = useState<Record<string, number>>({ '3': 1 })
+  const selected = useRef(activeId)
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
+  useEffect(() => {
+    const scheduled = timers.current
+    return () => scheduled.forEach(clearTimeout)
+  }, [])
+
+  function later(action: () => void, delay: number) {
+    const timer = setTimeout(() => {
+      timers.current.delete(timer)
+      action()
+    }, delay)
+    timers.current.add(timer)
+  }
+
+  function select(id: string) {
+    selected.current = id
+    setActiveId(id)
+    setUnread(prev => ({ ...prev, [id]: 0 }))
+  }
+
+  function updateDraft(value: string) {
+    setDrafts(prev => ({ ...prev, [activeId]: value }))
+  }
+
+  function toggleReaction(id: number, emoji: string) {
+    setMessages(prev => ({
+      ...prev,
+      [activeId]: prev[activeId].map(message => message.id !== id ? message : {
+        ...message,
+        reactions: message.reactions?.map(reaction => reaction.emoji !== emoji ? reaction : {
+          ...reaction, active: !reaction.active, count: reaction.count + (reaction.active ? -1 : 1),
+        }),
+      }),
+    }))
+  }
 
   const activeContact = contacts.find((c) => c.id === activeId)!
   const activeMessages = messages[activeId] ?? []
@@ -194,9 +233,9 @@ export default function DirectMessagesPage() {
       status: 'sent',
     }
     setMessages((prev) => ({ ...prev, [activeId]: [...(prev[activeId] ?? []), newMsg] }))
-    setInputValue('')
+    updateDraft('')
 
-    setTimeout(() => {
+    later(() => {
       setMessages((prev) => ({
         ...prev,
         [activeId]: prev[activeId].map((m) =>
@@ -205,9 +244,10 @@ export default function DirectMessagesPage() {
       }))
     }, 800)
 
-    setTyping(true)
-    setTimeout(() => {
-      setTyping(false)
+    setPending(prev => ({ ...prev, [activeId]: (prev[activeId] ?? 0) + 1 }))
+    later(() => {
+      setPending(prev => ({ ...prev, [activeId]: prev[activeId] - 1 }))
+      if (selected.current !== activeId) setUnread(prev => ({ ...prev, [activeId]: (prev[activeId] ?? 0) + 1 }))
       const reply: Message = {
         id: Date.now() + 1,
         variant: 'received',
@@ -231,14 +271,13 @@ export default function DirectMessagesPage() {
           Direct Messages
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A 1-on-1 messaging interface built with ChatWindow, ChatList, ChatBubble, ChatInput,
-          ChatHeader, and ChatStatus.
+          Try switching conversations mid-draft or reacting to Alice’s message.
         </p>
       </div>
 
       <label className="mobile-contact-picker md:hidden">
         Conversation
-        <select value={activeId} onChange={(e) => setActiveId(e.target.value)}>
+        <select value={activeId} onChange={(e) => select(e.target.value)}>
           {contacts.map((contact) => (
             <option key={contact.id} value={contact.id}>
               {contact.name}
@@ -257,15 +296,18 @@ export default function DirectMessagesPage() {
           <ChatList
             conversations={contacts.map((c) => ({
               ...c,
+              lastMessage: messages[c.id]?.at(-1)?.text ?? c.lastMessage,
+              timestamp: messages[c.id]?.at(-1)?.timestamp ?? c.timestamp,
+              unread: unread[c.id] ?? 0,
               avatar: <UserAvatar name={c.name} />,
             }))}
             activeId={activeId}
-            onSelect={setActiveId}
+            onSelect={select}
           />
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <ChatWindow
+          <ChatWindow key={activeId}
             header={
               <ChatHeader
                 title={activeContact.name}
@@ -276,9 +318,10 @@ export default function DirectMessagesPage() {
             }
             footer={
               <ChatInput
-                value={inputValue}
-                onChange={setInputValue}
+                value={drafts[activeId] ?? ''}
+                onChange={updateDraft}
                 onSend={handleSend}
+                aria-label={`Message ${activeContact.name}`}
                 placeholder={`Message ${activeContact.name}…`}
               />
             }
@@ -303,6 +346,7 @@ export default function DirectMessagesPage() {
                           emoji={r.emoji}
                           count={r.count}
                           active={r.active}
+                          onClick={() => toggleReaction(msg.id, r.emoji)}
                         />
                       ))}
                     </div>
@@ -311,19 +355,13 @@ export default function DirectMessagesPage() {
               >
                 {msg.attachment && (
                   <div style={{ marginBottom: msg.text ? '0.5rem' : 0 }}>
-                    <ChatAttachment
-                      variant={msg.attachment.variant}
-                      fileName={msg.attachment.fileName}
-                      fileSize={msg.attachment.fileSize}
-                      src={msg.attachment.src}
-                      onDownload={msg.attachment.variant === 'file' ? () => {} : undefined}
-                    />
+                    <SampleAttachment file={msg.attachment} />
                   </div>
                 )}
                 {msg.text}
               </ChatBubble>
             ))}
-            {typing && <TypingIndicator users={[activeContact.name]} />}
+            {pending[activeId] > 0 && <TypingIndicator users={[activeContact.name]} />}
           </ChatWindow>
         </div>
       </div>

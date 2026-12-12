@@ -3,11 +3,14 @@ import { readFileSync, realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import ts from 'typescript'
+import { checkExampleComponents } from './example-components.mjs'
+
+checkExampleComponents()
 
 const require = createRequire(import.meta.url)
 const { componentDocs, exampleSource } = require('../src/lib/componentDocs.ts')
 const { docsVersion } = require('../src/lib/release.ts')
-const { playgrounds, defaults, sizes, variants, fieldStates, toggles, playgroundSource } = require('../src/lib/playgrounds.ts')
+const { playgrounds, defaults, controls, choices, progressValues, toggles, playgroundSource } = require('../src/lib/playgrounds.ts')
 const root = dirname(import.meta.dirname)
 const library = '@velocityuikit/velocityui'
 const published = dirname(require.resolve('velocityui-published'))
@@ -32,11 +35,10 @@ const staticCount = examples.size
 
 // The playground can produce code that the hand-written examples never use.
 for (const kind of playgrounds) {
-  const choices = { size: sizes }
-  if (kind === 'button') choices.variant = variants
-  if (kind === 'input' || kind === 'select') choices.state = fieldStates
-  for (const key of Object.keys(toggles[kind])) choices[key] = [false, true]
-  const combinations = Object.entries(choices).reduce(
+  const settings = Object.fromEntries(choices[kind].map(key => [key, controls[key][1]]))
+  if (kind === 'progress') settings.amount = progressValues
+  for (const key of Object.keys(toggles[kind])) settings[key] = [false, true]
+  const combinations = Object.entries(settings).reduce(
     (rows, [key, values]) => rows.flatMap(row => values.map(value => ({ ...row, [key]: value }))),
     [{}],
   )

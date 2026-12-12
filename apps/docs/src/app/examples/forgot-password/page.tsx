@@ -1,6 +1,7 @@
 'use client'
 
 import { Alert, Button, Card, Input, Title } from '@velocityuikit/velocityui'
+import Link from 'next/link'
 import { useState } from 'react'
 
 type Step = 'request' | 'sent' | 'reset' | 'done'
@@ -44,7 +45,7 @@ export default function ForgotPasswordExamplePage() {
           Forgot Password
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A two-step password reset flow built with Card, Input, Alert, and Button.
+          Try the reset flow with a fictional address. Everything happens in this browser.
         </p>
       </div>
 
@@ -70,7 +71,7 @@ export default function ForgotPasswordExamplePage() {
                 </div>
                 <h2 className="text-lg font-semibold text-vui-text">Forgot your password?</h2>
                 <p className="mt-1 text-sm text-vui-text-muted">
-                  Enter your email and we&apos;ll send a reset link.
+                  Enter a sample email to preview a reset link.
                 </p>
               </div>
             </Card.Header>
@@ -93,9 +94,9 @@ export default function ForgotPasswordExamplePage() {
             <Card.Footer>
               <p className="text-center text-sm text-vui-text-muted">
                 Remember your password?{' '}
-                <a href="#" className="font-medium text-vui-primary hover:underline">
+                <Link href="/examples/login" className="font-medium text-vui-primary hover:underline">
                   Sign in
-                </a>
+                </Link>
               </p>
             </Card.Footer>
           </Card>
@@ -121,14 +122,14 @@ export default function ForgotPasswordExamplePage() {
                   </svg>
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-vui-text">Check your email</h2>
+                  <h2 className="text-lg font-semibold text-vui-text">Your demo link is ready</h2>
                   <p className="mt-2 text-sm text-vui-text-muted">
-                    We sent a password reset link to{' '}
+                    Preview a password reset for{' '}
                     <span className="font-medium text-vui-text">{email || 'your email'}</span>.
                   </p>
                 </div>
                 <Alert variant="info">
-                  Didn&apos;t receive it? Check your spam folder or{' '}
+                  No email was sent. To change the address,{' '}
                   <button
                     className="font-medium underline"
                     onClick={() => setStep('request')}
@@ -142,7 +143,7 @@ export default function ForgotPasswordExamplePage() {
                   fullWidth
                   onClick={() => setStep('reset')}
                 >
-                  I have the link — set new password
+                  Open demo link
                 </Button>
               </div>
             </Card.Body>
@@ -170,6 +171,8 @@ export default function ForgotPasswordExamplePage() {
                   label="New password"
                   name="password"
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   placeholder="••••••••"
                   hint="At least 8 characters"
                   fullWidth
@@ -179,6 +182,8 @@ export default function ForgotPasswordExamplePage() {
                   label="Confirm new password"
                   name="confirm"
                   type="password"
+                  autoComplete="new-password"
+                  minLength={8}
                   placeholder="••••••••"
                   fullWidth
                   required
@@ -210,14 +215,12 @@ export default function ForgotPasswordExamplePage() {
                   </svg>
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-vui-text">Password updated!</h2>
+                  <h2 className="text-lg font-semibold text-vui-text">Reset complete</h2>
                   <p className="mt-2 text-sm text-vui-text-muted">
-                    Your password has been changed successfully.
+                    This was a simulation. No password was changed.
                   </p>
                 </div>
-                <Button fullWidth onClick={() => setStep('request')}>
-                  Back to sign in
-                </Button>
+                <Link className="button-link primary" href="/examples/login">Back to sign in</Link>
               </div>
             </Card.Body>
           </Card>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Fragment } from 'react'
 import { Icon } from '@/components/Icon'
 import { docsComponents } from '@/lib/navigation'
+import { examples } from '@/lib/examples'
 import { notFound } from 'next/navigation'
 import { componentDocs, exampleSource } from '@/lib/componentDocs'
 import { docsVersion } from '@/lib/release'
@@ -125,6 +126,7 @@ export default async function ComponentPage({
   if (!doc) notFound()
 
   const Preview = previewMap[component]
+  const demos = examples.filter(example => example.components.includes(doc.name))
   const index = docsComponents.findIndex((c) => c.slug === component)
   const previous = docsComponents[index - 1]
   const next = docsComponents[index + 1]
@@ -143,7 +145,18 @@ export default async function ComponentPage({
           ))}
         </h1>
         <p className="mt-3 text-lg text-vui-text-subtle leading-relaxed">{doc.description}</p>
-        <div className="doc-resource-links"><a href={`https://github.com/clow99/VelocityUI/tree/main/packages/velocityui/src/components/${doc.name}`} target="_blank" rel="noreferrer"><Icon name="code" size={15} />View source<Icon name="external" size={13} /></a><Link href="/docs/installation">Installation<Icon name="arrow" size={13} /></Link></div>
+        <div className="doc-resource-links">
+          <a href={`https://github.com/clow99/VelocityUI/tree/main/packages/velocityui/src/components/${doc.name}`} target="_blank" rel="noreferrer">
+            <Icon name="code" size={15} />View source<Icon name="external" size={13} />
+          </a>
+          <Link href="/docs/installation">Installation<Icon name="arrow" size={13} /></Link>
+          {demos.length > 0 && (
+            <Link href={`/examples?component=${doc.name}`}>
+              <Icon name="layers" size={15} />{demos.length} page example{demos.length > 1 ? 's' : ''}
+              <Icon name="arrow" size={13} />
+            </Link>
+          )}
+        </div>
       </div>
 
       <nav className="doc-section-links" aria-label="On this page">
@@ -164,12 +177,12 @@ export default async function ComponentPage({
           )}
           {component === 'table' && (
             <p className="mt-3 text-xs leading-relaxed text-vui-text-muted">
-              Try Enter or Space on a column heading. Keyboard sorting is a development preview.
+              Try Enter or Space on a column heading. Keyboard sorting, rowHeader, getRowKey and emptyMessage are development features.
             </p>
           )}
           {Preview && (
             <details className="preview-recipes">
-              <summary>{doc.previewNote ? 'Development preview' : 'More button examples'}</summary>
+              <summary>{doc.previewNote ? 'Development preview' : `More ${doc.name} examples`}</summary>
               {doc.previewNote && <p>{doc.previewNote} The playground above uses the npm {docsVersion} API.</p>}
               <Preview />
             </details>

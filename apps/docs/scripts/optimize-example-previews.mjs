@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
 const sharp = createRequire(require.resolve('next/package.json'))('sharp')
 const input = new URL(
-  '../../../output/playwright/example-captures/',
+  '../../../output/playwright/page-previews/',
   import.meta.url,
 )
 const output = new URL('../public/examples/previews/', import.meta.url)

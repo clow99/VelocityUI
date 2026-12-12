@@ -111,3 +111,12 @@
   background: transparent;
   border: none;
 }
+
+.input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--vui-primary, #6366f1);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trackFill, .input::-webkit-slider-thumb { transition: none; }
+}

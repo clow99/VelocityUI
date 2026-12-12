@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   AnimatedBackground,
@@ -66,6 +67,7 @@ export default function AnimatedBackgroundsExamplePage() {
   const reduceMotion = useReducedMotion()
   const { theme, setTheme } = useTheme()
 
+  const router = useRouter()
   const themeOptions = THEMES.filter((option) => featuredThemes.includes(option.value))
 
   return (
@@ -75,9 +77,7 @@ export default function AnimatedBackgroundsExamplePage() {
           Animated Backgrounds
         </Title>
         <p className="mt-2 max-w-3xl text-vui-text-muted">
-          Reusable ambient components for the npm package, paired with a richer showcase treatment
-          in the docs app. The components stay practical and theme-aware, while this page pushes the
-          presentation a bit further.
+          Switch themes to compare gradient orbs and illuminated grids behind real content.
         </p>
       </div>
 
@@ -106,8 +106,8 @@ export default function AnimatedBackgroundsExamplePage() {
               structure.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button>Use in package demos</Button>
-              <Button variant="secondary">Theme-aware by default</Button>
+              <Button onClick={() => router.push('/docs/animatedbackground')}>View component</Button>
+              <Button variant="secondary" onClick={() => router.push('/docs/theming')}>Explore themes</Button>
             </div>
             <div className="mt-8 flex flex-wrap gap-2">
               {themeOptions.map((option) => {
@@ -311,8 +311,8 @@ export default function AnimatedBackgroundsExamplePage() {
                 in a motion library or hand-authoring their own layered gradients.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Button size="sm">AnimatedBackground</Button>
-                <Button size="sm" variant="ghost">
+                <Button size="sm" onClick={() => router.push('/docs/animatedbackground')}>AnimatedBackground</Button>
+                <Button size="sm" variant="ghost" onClick={() => router.push('/docs/gradientorbs')}>
                   GradientOrbs
                 </Button>
               </div>

@@ -33,7 +33,11 @@ export const Tabs: React.FC<TabsProps> = ({
     defaultValue ?? items.find((item) => !item.disabled)?.value ?? '',
   )
 
-  const activeValue = isControlled ? value! : internalValue
+  const selectedValue = isControlled ? value : internalValue
+  const enabledItems = items.filter(item => !item.disabled)
+  // Keep a tab reachable when the selected item disappears or becomes disabled.
+  const activeValue = enabledItems.find(item => item.value === selectedValue)?.value
+    ?? enabledItems[0]?.value
   const tablistRef = useRef<HTMLDivElement>(null)
 
   const handleSelect = (tabValue: string) => {
@@ -42,7 +46,6 @@ export const Tabs: React.FC<TabsProps> = ({
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-    const enabledItems = items.filter((item) => !item.disabled)
     const enabledIndex = enabledItems.findIndex((item) => item.value === items[currentIndex].value)
 
     if (!enabledItems.length) return
@@ -107,6 +110,7 @@ export const Tabs: React.FC<TabsProps> = ({
           role="tabpanel"
           aria-labelledby={tabId(item.value)}
           hidden={activeValue !== item.value}
+          tabIndex={0}
           className={styles.panel}
         >
           {item.children}

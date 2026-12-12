@@ -1,5 +1,6 @@
 'use client'
 
+import { SampleAttachment, type SampleFile } from '@/components/examples/SampleAttachment'
 import { useState } from 'react'
 import {
   ChatWindow,
@@ -9,8 +10,6 @@ import {
   ChatTimestamp,
   ChatReaction,
   ChatThread,
-  ChatAttachment,
-  TypingIndicator,
   ChatStatus,
   Avatar,
   Badge,
@@ -38,7 +37,7 @@ interface Message {
   timestamp: string
   reactions?: Reaction[]
   thread?: ThreadData
-  attachment?: { variant: 'file' | 'image'; fileName: string; fileSize?: string; src?: string }
+  attachment?: SampleFile
   isPinned?: boolean
 }
 
@@ -74,24 +73,24 @@ const channelMessages: Message[] = [
   {
     id: 2,
     username: 'Bob Smith',
-    text: 'Found a small issue with the mobile nav. Here is a screenshot:',
+    text: 'Here’s the new overview for the sales team. Can someone check the totals?',
     timestamp: '9:30 AM',
     attachment: {
       variant: 'image',
-      fileName: 'nav-bug.png',
-      src: '/example-preview.svg',
+      fileName: 'dashboard.webp',
+      src: '/examples/previews/dashboard.webp',
     },
     reactions: [{ emoji: '👀', count: 1, active: false }],
   },
   {
     id: 3,
     username: 'Carol Davis',
-    text: "I've updated the design specs for the chat feature. The Figma file is shared in the #design channel.",
+    text: "I’ve added a checklist for the new chat layout.",
     timestamp: '10:15 AM',
     attachment: {
       variant: 'file',
-      fileName: 'chat-specs-v3.fig',
-      fileSize: '4.8 MB',
+      fileName: 'chat-checklist.txt',
+      text: 'Chat review\nCheck member presence.\nExpand a thread.\nTest reactions and keyboard navigation.\n',
     },
   },
   {
@@ -199,8 +198,7 @@ export default function TeamChatPage() {
           Team Channel
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A Slack/Discord-style team chat with threads, reactions, file attachments, member list,
-          and presence indicators.
+          Open a thread, download the checklist or see who’s online in engineering.
         </p>
       </div>
 
@@ -231,6 +229,7 @@ export default function TeamChatPage() {
                 value={inputValue}
                 onChange={setInputValue}
                 onSend={handleSend}
+                aria-label="Message the engineering channel"
                 placeholder="Message #engineering…"
               />
             }
@@ -239,7 +238,7 @@ export default function TeamChatPage() {
             {msgs.map((msg) => (
               <div key={msg.id}>
                 <ChatBubble
-                  variant="received"
+                  variant={msg.username === 'You' ? 'sent' : 'received'}
                   username={msg.username}
                   timestamp={msg.timestamp}
                   avatar={<MemberAvatar name={msg.username} />}
@@ -269,13 +268,7 @@ export default function TeamChatPage() {
                   {msg.text}
                   {msg.attachment && (
                     <div style={{ marginTop: '0.5rem' }}>
-                      <ChatAttachment
-                        variant={msg.attachment.variant}
-                        fileName={msg.attachment.fileName}
-                        fileSize={msg.attachment.fileSize}
-                        src={msg.attachment.src}
-                        onDownload={msg.attachment.variant === 'file' ? () => {} : undefined}
-                      />
+                      <SampleAttachment file={msg.attachment} />
                     </div>
                   )}
                 </ChatBubble>

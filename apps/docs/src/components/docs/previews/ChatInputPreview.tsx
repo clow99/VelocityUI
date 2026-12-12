@@ -12,6 +12,8 @@ export function ChatInputPreview() {
       <div>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-vui-text-subtle">Default</p>
         <ChatInput
+          aria-label="Message"
+          onAttach={() => setValue(current => current + '[Sample attachment] ')}
           value={value}
           onChange={setValue}
           onSend={(msg) => {
@@ -20,6 +22,7 @@ export function ChatInputPreview() {
           }}
           placeholder="Type a message…"
         />
+        <p className="mt-2 text-xs text-vui-text-muted">The paperclip adds a sample attachment to your draft.</p>
         {messages.length > 0 && (
           <div className="mt-3 flex flex-col gap-1">
             <p className="text-xs text-vui-text-subtle">Sent messages:</p>
@@ -31,7 +34,7 @@ export function ChatInputPreview() {
       </div>
       <div>
         <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-vui-text-subtle">Disabled</p>
-        <ChatInput disabled placeholder="Chat is disabled" />
+        <ChatInput disabled aria-label="Message" placeholder="Chat is disabled" />
       </div>
     </div>
   )

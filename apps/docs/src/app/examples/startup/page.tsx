@@ -75,7 +75,7 @@ export default function StartupExamplePage() {
       <div>
         <Title as="h1" size="xl">Startup Landing</Title>
         <p className="mt-2 text-vui-text-muted">
-          A startup-style landing page built with Badge, Button, Card, Divider, and Title.
+          Try the sample waitlist and explore the setup guide.
         </p>
       </div>
 
@@ -93,7 +93,8 @@ export default function StartupExamplePage() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 13l4 4L19 7" />
             </svg>
-            You&apos;re on the list! We&apos;ll be in touch.
+            Waitlist simulated. No email was sent.
+            <button className="underline" type="button" onClick={() => { setEmail(''); setSubmitted(false) }}>Try again</button>
           </div>
         ) : (
           <form onSubmit={handleWaitlist} className="flex w-full max-w-sm flex-col gap-2 sm:flex-row">

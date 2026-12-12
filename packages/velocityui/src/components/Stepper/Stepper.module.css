@@ -19,6 +19,8 @@
 }
 
 .horizontal .step {
+  min-width: 0;
+  overflow-wrap: anywhere;
   flex-direction: column;
   align-items: center;
 }
@@ -41,8 +43,8 @@
 }
 
 .horizontal .indicator {
-  flex-direction: column;
-  align-items: center;
+  position: relative;
+  justify-content: center;
   width: 100%;
 }
 
@@ -73,9 +75,10 @@
 }
 
 .horizontal .connector {
+  position: absolute;
+  left: calc(50% + 1.25rem);
   height: 2px;
-  width: 100%;
-  margin: 0;
+  width: max(0px, calc(100% - 2.5rem));
 }
 
 .vertical .connector {
@@ -140,4 +143,8 @@
   font-size: 0.75rem;
   color: var(--vui-text-subtle, #64748b);
   line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .circle, .connector { transition: none; }
 }

@@ -62,7 +62,8 @@ export const Stepper: React.FC<StepperProps> = ({
           .join(' ')
 
         return (
-          <div key={i} className={stepClasses} role="listitem">
+          <div key={i} className={stepClasses} role="listitem" aria-current={isActive ? 'step' : undefined}
+            aria-label={variant === 'compact' ? step.label : undefined}>
             <div className={styles.indicator}>
               <span className={styles.circle}>
                 {isCompleted ? <CheckIcon /> : <span>{stepNum}</span>}

@@ -1,10 +1,16 @@
 'use client'
 
-import { Alert, Button, Card, Dialog, Divider, Input, RadioGroup, Select, Switch, Tabs, Title } from '@velocityuikit/velocityui'
+import { Alert, Avatar, Button, Card, Dialog, Divider, Input, RadioGroup, Select, Switch, Tabs, Title } from '@velocityuikit/velocityui'
 import { useState } from 'react'
 
 function AccountTab({ onSave, loading }: { onSave: () => void; loading: boolean }) {
-  const [language, setLanguage] = useState('en')
+  const [saved, setSaved] = useState({
+    first: 'Alice', last: 'Johnson', email: 'alice@example.com', username: '@alicejohnson',
+    timezone: 'UTC−05:00 Eastern Time', language: 'en', square: false,
+  })
+  const [draft, setDraft] = useState(saved)
+  const change = (field: keyof typeof saved) => (event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setDraft({ ...draft, [field]: event.target.value })
 
   return (
     <Card variant="bordered">
@@ -17,24 +23,21 @@ function AccountTab({ onSave, loading }: { onSave: () => void; loading: boolean 
       <Card.Body>
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-16 w-16 flex-shrink-0 items-center justify-center rounded-full bg-vui-primary text-xl font-bold text-white">
-              AJ
-            </div>
+            <Avatar size="xl" name={draft.first + ' ' + draft.last} shape={draft.square ? 'square' : 'circle'} />
             <div className="flex flex-col gap-1">
-              <Button size="sm" variant="outline">
-                Change avatar
+              <Button size="sm" variant="outline" onClick={() => setDraft({ ...draft, square: !draft.square })}>
+                Use {draft.square ? 'round' : 'square'} avatar
               </Button>
-              <p className="text-xs text-vui-text-muted">JPG, PNG or GIF. Max 2MB.</p>
             </div>
           </div>
           <Divider />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="First name" defaultValue="Alice" fullWidth />
-            <Input label="Last name" defaultValue="Johnson" fullWidth />
+            <Input label="First name" value={draft.first} onChange={change('first')} fullWidth />
+            <Input label="Last name" value={draft.last} onChange={change('last')} fullWidth />
           </div>
-          <Input label="Email" type="email" defaultValue="alice@example.com" fullWidth />
-          <Input label="Username" defaultValue="@alicejohnson" fullWidth hint="Used in your public profile URL" />
-          <Select label="Timezone" fullWidth>
+          <Input label="Email" type="email" value={draft.email} onChange={change('email')} fullWidth />
+          <Input label="Username" value={draft.username} onChange={change('username')} fullWidth hint="Used in your public profile URL" />
+          <Select label="Timezone" fullWidth value={draft.timezone} onChange={change('timezone')}>
             <option>UTC−05:00 Eastern Time</option>
             <option>UTC−06:00 Central Time</option>
             <option>UTC−07:00 Mountain Time</option>
@@ -44,8 +47,8 @@ function AccountTab({ onSave, loading }: { onSave: () => void; loading: boolean 
             name="language"
             label="Language"
             orientation="horizontal"
-            value={language}
-            onChange={setLanguage}
+            value={draft.language}
+            onChange={language => setDraft({ ...draft, language })}
             options={[
               { value: 'en', label: 'English' },
               { value: 'es', label: 'Español' },
@@ -57,8 +60,8 @@ function AccountTab({ onSave, loading }: { onSave: () => void; loading: boolean 
       </Card.Body>
       <Card.Footer>
         <div className="flex justify-end gap-2">
-          <Button variant="outline">Cancel</Button>
-          <Button onClick={onSave} loading={loading}>
+          <Button variant="outline" onClick={() => setDraft(saved)}>Cancel</Button>
+          <Button onClick={() => { setSaved(draft); onSave() }} loading={loading}>
             {loading ? 'Saving...' : 'Save changes'}
           </Button>
         </div>
@@ -97,6 +100,7 @@ function NotificationsTab({ onSave, loading }: { onSave: () => void; loading: bo
                 <p className="text-xs text-vui-text-muted">{item.description}</p>
               </div>
               <Switch
+                aria-label={item.label}
                 checked={notifications[item.key]}
                 onChange={(e) =>
                   setNotifications((prev) => ({ ...prev, [item.key]: e.target.checked }))
@@ -117,75 +121,76 @@ function NotificationsTab({ onSave, loading }: { onSave: () => void; loading: bo
   )
 }
 
-const securityContent = (
-  <div className="flex flex-col gap-4">
-    <Card variant="bordered">
-      <Card.Header>
-        <h2 className="text-sm font-semibold text-vui-text">Change Password</h2>
-      </Card.Header>
-      <Card.Body>
-        <div className="flex flex-col gap-4">
-          <Input label="Current password" type="password" placeholder="••••••••" fullWidth />
-          <Input label="New password" type="password" placeholder="••••••••" fullWidth hint="At least 8 characters" />
-          <Input label="Confirm new password" type="password" placeholder="••••••••" fullWidth />
-        </div>
-      </Card.Body>
-      <Card.Footer>
-        <div className="flex justify-end">
-          <Button>Update password</Button>
-        </div>
-      </Card.Footer>
-    </Card>
-    <Card variant="bordered">
-      <Card.Header>
-        <h2 className="text-sm font-semibold text-vui-text">Two-Factor Authentication</h2>
-        <p className="mt-0.5 text-xs text-vui-text-muted">
-          Add an extra layer of security to your account.
-        </p>
-      </Card.Header>
-      <Card.Body>
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-sm font-medium text-vui-text">Authenticator app</p>
-            <p className="text-xs text-vui-text-muted">Use an app like 1Password or Authy</p>
-          </div>
-          <Button variant="outline" size="sm">Enable</Button>
-        </div>
-      </Card.Body>
-    </Card>
-  </div>
-)
+function SecurityTab() {
+  const [enabled, setEnabled] = useState(false)
+  const [result, setResult] = useState<'error' | 'success'>()
+  return (
+    <div className="flex flex-col gap-4">
+      <Card>
+        <Card.Header>
+          <h2 className="text-sm font-semibold">Change demo password</h2>
+          <p className="text-xs text-vui-text-muted">Use fictional text. These fields only demonstrate validation.</p>
+        </Card.Header>
+        <Card.Body>
+          <form autoComplete="off" className="flex flex-col gap-4" onSubmit={event => {
+            event.preventDefault()
+            const form = event.currentTarget
+            const data = new FormData(form)
+            if (data.get('new') !== data.get('repeat')) return setResult('error')
+            form.reset()
+            setResult('success')
+          }} onChange={() => setResult(undefined)}>
+            <Input label="New password" type="password" name="new" autoComplete="new-password" required minLength={8} fullWidth hint="At least 8 characters" />
+            <Input label="Confirm new password" type="password" name="repeat" autoComplete="new-password" required minLength={8} fullWidth
+              error={result === 'error' ? 'Passwords do not match.' : undefined} />
+            {result === 'success' && <Alert variant="success">The passwords match. No password was saved.</Alert>}
+            <Button type="submit" className="self-end">Check passwords</Button>
+          </form>
+        </Card.Body>
+      </Card>
+      <Card>
+        <Card.Body>
+          <Switch label="Two-factor authentication" description="Preview the enabled state in this demo."
+            checked={enabled} onChange={event => setEnabled(event.target.checked)} />
+        </Card.Body>
+      </Card>
+    </div>
+  )
+}
 
 function DangerTab() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [complete, setComplete] = useState(false)
 
   const handleDelete = () => {
     setDeleting(true)
     setTimeout(() => {
       setDeleting(false)
+      setComplete(true)
       setConfirmOpen(false)
     }, 1500)
   }
+
+  if (complete) return <Alert variant="success">Simulation complete. No account or data was deleted.</Alert>
 
   return (
     <Card variant="bordered">
       <Card.Header>
         <h2 className="text-sm font-semibold text-red-600">Danger Zone</h2>
         <p className="mt-0.5 text-xs text-vui-text-muted">
-          These actions are irreversible. Please proceed with caution.
+          Try the confirmation dialog with a fictional account.
         </p>
       </Card.Header>
       <Card.Body>
         <div className="flex flex-col gap-4">
           <Alert variant="warning">
-            Deleting your account will permanently remove all your data, including projects,
-            settings, and history.
+            This demo simulates account deletion. Your data stays untouched.
           </Alert>
-          <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 dark:border-red-900 dark:bg-red-950">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-vui-border px-4 py-3">
             <div>
               <p className="text-sm font-medium text-vui-text">Delete account</p>
-              <p className="text-xs text-vui-text-muted">Permanently delete your account and all data.</p>
+              <p className="text-xs text-vui-text-muted">Review what would be removed.</p>
             </div>
             <Button variant="danger" size="sm" onClick={() => setConfirmOpen(true)}>
               Delete account
@@ -198,21 +203,21 @@ function DangerTab() {
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         title="Delete account"
-        description="This will permanently delete your account and remove all associated data. This action cannot be undone."
+        description="Simulate deleting this demo account?"
         size="sm"
       >
         <Dialog.Body>
           <Alert variant="danger">
-            All your projects, settings, and history will be erased immediately.
+            Deleting an account would also remove its projects, settings and history.
           </Alert>
         </Dialog.Body>
         <Dialog.Footer>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
               Cancel
             </Button>
             <Button variant="danger" loading={deleting} onClick={handleDelete}>
-              {deleting ? 'Deleting...' : 'Yes, delete my account'}
+              {deleting ? 'Simulating...' : 'Simulate deletion'}
             </Button>
           </div>
         </Dialog.Footer>
@@ -238,10 +243,10 @@ export default function SettingsExamplePage() {
     <div className="flex flex-col gap-8">
       <div>
         <Title as="h1" size="xl">
-          Settings Page
+          Account settings
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          An account settings page built with Tabs, Card, Input, Switch, Select, RadioGroup, Dialog, and Alert.
+          Update your profile, notification preferences and security settings.
         </p>
       </div>
 
@@ -252,7 +257,7 @@ export default function SettingsExamplePage() {
         items={[
           { value: 'account', label: 'Account', children: <AccountTab onSave={handleSave} loading={loading} /> },
           { value: 'notifications', label: 'Notifications', children: <NotificationsTab onSave={handleSave} loading={loading} /> },
-          { value: 'security', label: 'Security', children: securityContent },
+          { value: 'security', label: 'Security', children: <SecurityTab /> },
           { value: 'danger', label: 'Danger Zone', children: <DangerTab /> },
         ]}
       />

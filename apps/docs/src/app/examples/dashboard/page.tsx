@@ -1,7 +1,9 @@
 'use client'
 
-import { Badge, Button, Card, Dialog, Select, Tabs, Title, Tooltip } from '@velocityuikit/velocityui'
-import { OrderTable, orderReport, type Order } from '@/components/examples/OrderTable'
+import { Badge, Button, Card, Dialog, Select, Tabs, Title } from '@velocityuikit/velocityui'
+import { OrderTable, orderReport, useOrders, type Order } from '@/components/examples/OrderTable'
+import { Metrics } from '@/components/examples/Metrics'
+import { Icon } from '@/components/Icon'
 import { downloadReport } from '@/lib/exampleReports'
 import { useState } from 'react'
 
@@ -25,8 +27,6 @@ const statusLabel = {
   warning: 'Pending',
   danger: 'Cancelled',
 }
-
-const ordersContent = <OrderTable orders={recentOrders} labels={statusLabel} />
 
 const activityContent = (
   <Card variant="bordered">
@@ -79,11 +79,12 @@ const teamContent = (
 )
 
 export default function DashboardExamplePage() {
+  const view = useOrders(recentOrders, statusLabel)
   const [exportOpen, setExportOpen] = useState(false)
   const [exportFormat, setExportFormat] = useState('csv')
 
   const handleExport = () => {
-    downloadReport('orders', orderReport(recentOrders, statusLabel), exportFormat === 'json' ? 'json' : 'csv')
+    downloadReport('orders', orderReport(view.rows, statusLabel), exportFormat === 'json' ? 'json' : 'csv')
     setExportOpen(false)
   }
 
@@ -95,32 +96,18 @@ export default function DashboardExamplePage() {
             Dashboard
           </Title>
           <p className="mt-2 text-vui-text-muted">
-            An overview dashboard built with Card, Badge, Tabs, Tooltip, Dialog, and Button.
+            Review orders, activity and team access for March 2026.
           </p>
         </div>
-        <Button className="shrink-0" onClick={() => setExportOpen(true)}>Export Report</Button>
+        <Button className="shrink-0" disabled={!view.rows.length} leftIcon={<Icon name="download" size={16} />} onClick={() => setExportOpen(true)}>Export Report</Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} variant="shadow" size="sm">
-            <Card.Body>
-              <p className="text-xs font-medium text-vui-text-muted">{stat.label}</p>
-              <p className="mt-1 text-2xl font-bold text-vui-text">{stat.value}</p>
-              <Tooltip content="Compared to the same period last month" placement="bottom">
-                <p className={`mt-1 inline-block cursor-default text-xs font-medium ${stat.up ? 'trend-gain' : 'trend-loss'}`}>
-                  {stat.change} vs last month
-                </p>
-              </Tooltip>
-            </Card.Body>
-          </Card>
-        ))}
-      </div>
+      <Metrics items={stats} comparison="last month" />
 
       <Tabs
         defaultValue="orders"
         items={[
-          { value: 'orders', label: 'Recent Orders', children: ordersContent },
+          { value: 'orders', label: 'Recent Orders', children: <OrderTable view={view} /> },
           { value: 'activity', label: 'Activity', children: activityContent },
           { value: 'team', label: 'Team', children: teamContent },
         ]}
@@ -130,7 +117,7 @@ export default function DashboardExamplePage() {
         open={exportOpen}
         onClose={() => setExportOpen(false)}
         title="Export Report"
-        description="Download the five sample orders with customer names, amounts and dates."
+        description={`Download ${view.rows.length} matching order${view.rows.length === 1 ? '' : 's'} with customer names, amounts and dates.`}
         size="sm"
       >
         <Dialog.Body>

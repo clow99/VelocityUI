@@ -21,6 +21,7 @@
 
 .textarea {
   flex: 1;
+  min-width: 0;
   resize: none;
   border: none;
   outline: none;
@@ -49,7 +50,7 @@
   flex-shrink: 0;
 }
 
-.sendButton {
+.attachButton, .sendButton {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -68,12 +69,21 @@
   background-color: var(--vui-text-muted, #565960);
 }
 
-.sendButton:disabled {
+.attachButton {
+  background: transparent;
+  color: var(--vui-text-muted, #565960);
+}
+
+.attachButton:hover:not(:disabled) {
+  background: var(--vui-surface-muted, #f1f5f9);
+}
+
+.attachButton:disabled, .sendButton:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.sendButton:focus-visible {
+.attachButton:focus-visible, .sendButton:focus-visible {
   outline: 2px solid var(--vui-primary, #6366f1);
   outline-offset: 2px;
 }

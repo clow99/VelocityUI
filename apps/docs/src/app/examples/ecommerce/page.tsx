@@ -11,7 +11,9 @@ import {
   Title,
   Tooltip,
 } from '@velocityuikit/velocityui'
-import { OrderTable, orderReport, type Order } from '@/components/examples/OrderTable'
+import { OrderTable, orderReport, useOrders, type Order } from '@/components/examples/OrderTable'
+import { Metrics } from '@/components/examples/Metrics'
+import { Icon } from '@/components/Icon'
 import { downloadReport } from '@/lib/exampleReports'
 import { useState } from 'react'
 
@@ -130,7 +132,7 @@ const renderProducts = (topProducts: ReturnType<typeof storeReport>['topProducts
                 </div>
               </div>
               <Progress
-                value={product.pct}
+                aria-label={product.name + " sales target"} value={product.pct}
                 size="sm"
                 variant={product.pct >= 60 ? 'success' : product.pct >= 30 ? 'primary' : 'warning'}
               />
@@ -146,9 +148,10 @@ export default function EcommerceExamplePage() {
   const [period, setPeriod] = useState('month')
   const [tab, setTab] = useState('orders')
   const { orders, topProducts, stats } = storeReport(period)
+  const view = useOrders(orders, statusLabel)
 
   function exportTab() {
-    const rows = tab === 'orders' ? orderReport(orders, statusLabel) : topProducts.map(product => ({
+    const rows = tab === 'orders' ? orderReport(view.rows, statusLabel) : topProducts.map(product => ({
       Product: product.name, Sold: product.sold, Stock: product.stock, Revenue: product.revenue,
     }))
     downloadReport(`store-${tab}-${period}`, rows)
@@ -162,7 +165,7 @@ export default function EcommerceExamplePage() {
             E-Commerce
           </Title>
           <p className="mt-2 text-vui-text-muted">
-            A store dashboard built with Card, Badge, Progress, Alert, Tabs, Tooltip, and Select.
+            Compare sales, check inventory and export the current view.
           </p>
         </div>
         <div className="report-actions">
@@ -171,33 +174,19 @@ export default function EcommerceExamplePage() {
             <option value="month">This month</option>
             <option value="quarter">This quarter</option>
           </Select>
-          <Button size="sm" variant="outline" onClick={exportTab}>
+          <Button size="sm" leftIcon={<Icon name="download" size={15} />} variant="outline" disabled={tab === 'orders' && !view.rows.length} onClick={exportTab}>
             Export CSV
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label} variant="shadow" size="sm">
-            <Card.Body>
-              <p className="text-xs font-medium text-vui-text-muted">{stat.label}</p>
-              <p className="mt-1 text-xl font-bold text-vui-text sm:text-2xl">{stat.value}</p>
-              <p
-                className={`mt-1 text-xs font-medium ${stat.up ? 'trend-gain' : 'trend-loss'}`}
-              >
-                {stat.change} vs last period
-              </p>
-            </Card.Body>
-          </Card>
-        ))}
-      </div>
+      <Metrics items={stats} />
 
       <Tabs
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'orders', label: 'Recent Orders', children: <OrderTable orders={orders} labels={statusLabel} /> },
+          { value: 'orders', label: 'Recent Orders', children: <OrderTable view={view} /> },
           { value: 'products', label: 'Top Products', children: renderProducts(topProducts) },
         ]}
       />

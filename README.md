@@ -95,7 +95,8 @@ Use the same selector as an active theme when overriding a token set by that the
 - `src/components/docs/previews` — interactive component previews.
 - `src/components/SiteSearch.tsx` — global keyboard search across guides, components, and examples.
 - `src/components/landing/ThemeShowcase.tsx` — interactive theme and density workspace with configuration export.
-- `src/components/docs/ButtonPlayground.tsx` — configurable Button preview and copyable code.
+- `src/components/docs/Playground.tsx` and `src/lib/playgrounds.ts` — 14 configurable previews and copyable TSX.
+- `src/lib/examples.ts` and `src/lib/exampleComponents.ts` — example descriptions and the generated component index.
 - `src/app/refresh.css` — shared site design and responsive layouts.
 - `src/app/workspace.css` — search, playgrounds, and documentation refinements.
 - `public/downloads/velocityui-ai-guide.md` — downloadable integration guide.

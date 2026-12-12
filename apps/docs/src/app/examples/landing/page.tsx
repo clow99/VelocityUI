@@ -1,5 +1,6 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { Accordion, Badge, Button, Card, Divider, Title } from '@velocityuikit/velocityui'
 
 const features = [
@@ -76,6 +77,7 @@ const plans = [
 ]
 
 export default function LandingExamplePage() {
+  const router = useRouter()
   return (
     <div className="flex flex-col gap-16">
       <div>
@@ -83,13 +85,13 @@ export default function LandingExamplePage() {
           Landing Page
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A marketing landing page built with Badge, Button, Card, Accordion, Divider, and Title.
+          Explore the features, compare sample plans and open the FAQ.
         </p>
       </div>
 
       <section className="rounded-2xl bg-vui-surface-muted px-6 py-16 text-center">
         <Badge variant="primary" className="mb-4">
-          Now in v1.0
+          Product demo
         </Badge>
         <h2 className="mx-auto max-w-2xl text-4xl font-bold leading-tight text-vui-text">
           Build beautiful UIs at velocity
@@ -99,8 +101,8 @@ export default function LandingExamplePage() {
           accessibility or design quality.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Button size="lg">Get started</Button>
-          <Button size="lg" variant="outline">
+          <Button size="lg" onClick={() => router.push('/docs/installation')}>Get started</Button>
+          <Button size="lg" variant="outline" onClick={() => router.push('/docs')}>
             View components
           </Button>
         </div>
@@ -172,7 +174,8 @@ export default function LandingExamplePage() {
                 </ul>
               </Card.Body>
               <Card.Footer>
-                <Button variant={plan.highlight ? 'primary' : 'outline'} fullWidth>
+                <Button variant={plan.highlight ? 'primary' : 'outline'} fullWidth
+                  onClick={() => router.push(plan.name === 'Enterprise' ? '/examples/form' : '/examples/register')}>
                   {plan.cta}
                 </Button>
               </Card.Footer>

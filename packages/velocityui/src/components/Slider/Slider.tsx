@@ -22,6 +22,7 @@ export const Slider: React.FC<SliderProps> = ({
   max = 100,
   step = 1,
   value,
+  defaultValue,
   onChange,
   label,
   showValue = false,
@@ -33,8 +34,22 @@ export const Slider: React.FC<SliderProps> = ({
 }) => {
   const generatedId = useId()
   const id = idProp ?? generatedId
+  const input = React.useRef<HTMLInputElement>(null)
+  const [localValue, setLocalValue] = React.useState(() => Number(defaultValue ?? (min + max) / 2))
+  const current = Math.max(min, Math.min(max, value ?? localValue))
+  const percent = max > min ? ((current - min) / (max - min)) * 100 : 0
 
-  const percent = value !== undefined ? ((value - min) / (max - min)) * 100 : 0
+  React.useEffect(() => {
+    const control = input.current
+    if (!control || value !== undefined) return
+    // Native range inputs also snap their initial and reset values to the step.
+    const sync = () => setLocalValue(control.valueAsNumber)
+    sync()
+    const form = control.form
+    const reset = () => queueMicrotask(sync)
+    form?.addEventListener('reset', reset)
+    return () => form?.removeEventListener('reset', reset)
+  }, [min, max, step, value, defaultValue, props.form])
 
   return (
     <div className={[styles.wrapper, disabled ? styles.wrapperDisabled : '', className ?? ''].filter(Boolean).join(' ')}>
@@ -45,8 +60,8 @@ export const Slider: React.FC<SliderProps> = ({
               {label}
             </label>
           )}
-          {showValue && value !== undefined && (
-            <span className={styles.valueDisplay}>{value}</span>
+          {showValue && (
+            <span className={styles.valueDisplay}>{current}</span>
           )}
         </div>
       )}
@@ -54,18 +69,24 @@ export const Slider: React.FC<SliderProps> = ({
         <div className={styles.trackBg} />
         <div className={styles.trackFill} style={{ width: `${percent}%` }} />
         <input
+          ref={input}
           id={id}
           type="range"
           min={min}
           max={max}
           step={step}
           value={value}
+          defaultValue={value === undefined ? defaultValue : undefined}
           disabled={disabled}
-          onChange={(e) => onChange?.(Number(e.target.value))}
+          onChange={(e) => {
+            const next = e.target.valueAsNumber
+            if (value === undefined) setLocalValue(next)
+            onChange?.(next)
+          }}
           className={styles.input}
           aria-valuemin={min}
           aria-valuemax={max}
-          aria-valuenow={value}
+          aria-valuenow={current}
           {...props}
         />
       </div>

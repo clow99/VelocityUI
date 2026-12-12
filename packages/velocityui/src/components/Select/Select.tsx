@@ -32,7 +32,7 @@ function getOptionsFromChildren(children: React.ReactNode): SelectOption[] {
       return []
     }
 
-    const value = child.props.value
+    const value = child.props.value ?? (typeof child.props.children === 'string' ? child.props.children : null)
     const label =
       typeof child.props.children === 'string' ? child.props.children : String(value ?? '')
 
@@ -114,6 +114,31 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const selectedValue = String(isControlled ? (value ?? '') : internalValue)
     const [isOpen, setIsOpen] = React.useState(false)
     const [focusedIndex, setFocusedIndex] = React.useState(-1)
+    const typeahead = React.useRef({ text: '', time: 0 })
+    const menuRef = React.useRef<HTMLUListElement>(null)
+
+    React.useEffect(() => {
+      if (!isOpen) {
+        typeahead.current.text = ''
+        return
+      }
+      if (disabled || !resolvedOptions.length) {
+        setIsOpen(false)
+        return
+      }
+      if (!resolvedOptions[focusedIndex] || resolvedOptions[focusedIndex].disabled) {
+        setFocusedIndex(resolvedOptions.findIndex(option => !option.disabled))
+        return
+      }
+      // Scroll only the menu. Opening a long list should not move the whole page.
+      const menu = menuRef.current
+      const option = menu?.children[focusedIndex]
+      if (!menu || !option) return
+      const bounds = menu.getBoundingClientRect()
+      const item = option.getBoundingClientRect()
+      if (item.top < bounds.top) menu.scrollTop += item.top - bounds.top
+      else if (item.bottom > bounds.bottom) menu.scrollTop += item.bottom - bounds.bottom
+    }, [isOpen, disabled, focusedIndex, resolvedOptions])
 
     React.useEffect(() => {
       const ownerForm = hiddenSelectRef.current?.form
@@ -221,6 +246,29 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       onKeyDown?.(event as unknown as React.KeyboardEvent<HTMLSelectElement>)
       if (event.defaultPrevented) return
 
+      if (event.key.length === 1 && event.key !== ' ' && !event.altKey && !event.ctrlKey &&
+        !event.metaKey && !event.nativeEvent.isComposing) {
+        const now = Date.now()
+        const letter = event.key.toLowerCase()
+        const previous = now - typeahead.current.time < 600 ? typeahead.current.text : ''
+        // Repeating one letter cycles through matching choices.
+        const text = previous === letter ? letter : previous + letter
+        typeahead.current = { text, time: now }
+        const start = isOpen ? focusedIndex : resolvedOptions.findIndex(o => o.value === selectedValue)
+        const count = resolvedOptions.length
+        for (let i = 0; i < count; i++) {
+          const index = (start + (text.length === 1 ? 1 : 0) + i + count) % count
+          const option = resolvedOptions[index]
+          if (!option.disabled && option.label.toLowerCase().startsWith(text)) {
+            event.preventDefault()
+            setIsOpen(true)
+            setFocusedIndex(index)
+            break
+          }
+        }
+        return
+      }
+
       if (!isOpen && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
         event.preventDefault()
         openDropdown()
@@ -253,6 +301,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 
       if (event.key === 'Escape') {
         event.preventDefault()
+        event.stopPropagation()
         setIsOpen(false)
         return
       }
@@ -271,8 +320,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault()
-        if (focusedIndex >= 0 && !resolvedOptions[focusedIndex].disabled) {
-          updateValue(resolvedOptions[focusedIndex].value)
+        const option = resolvedOptions[focusedIndex]
+        if (option && !option.disabled) {
+          updateValue(option.value)
           setIsOpen(false)
         }
       }
@@ -370,6 +420,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           </span>
           {isOpen && (
             <ul
+              ref={menuRef}
               id={listboxId}
               role="listbox"
               aria-label={accessibleLabel}
@@ -397,7 +448,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                         .filter(Boolean)
                         .join(' ')}
                       disabled={option.disabled}
-                      onMouseEnter={() => {
+                      onMouseMove={() => {
                         if (!option.disabled) setFocusedIndex(index)
                       }}
                       onMouseDown={(event) => event.preventDefault()}

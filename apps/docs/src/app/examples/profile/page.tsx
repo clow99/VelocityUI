@@ -1,6 +1,7 @@
 'use client'
 
-import { Badge, Button, Card, Divider, Tabs, Title, Tooltip } from '@velocityuikit/velocityui'
+import { useState } from 'react'
+import { Avatar, Badge, Button, Card, Dialog, Divider, Input, Tabs, Textarea, Title, Tooltip } from '@velocityuikit/velocityui'
 
 const recentActivity = [
   { type: 'commit', text: 'Pushed 3 commits to velocityui/core', time: '2h ago' },
@@ -22,29 +23,50 @@ const langColors: Record<string, string> = {
 }
 
 export default function ProfileExamplePage() {
+  const [editing, setEditing] = useState(false)
+  const [profile, setProfile] = useState({
+    name: 'Alice Johnson', bio: 'Frontend engineer building fast, accessible UIs. Open source contributor.',
+  })
   return (
     <div className="flex flex-col gap-8">
       <div>
         <Title as="h1" size="xl">
-          Profile Page
+          Developer profile
         </Title>
         <p className="mt-2 text-vui-text-muted">
-          A user profile page built with Card, Badge, Button, Tabs, Tooltip, and Divider.
+          Edit your display name and bio or browse the sample repositories.
         </p>
       </div>
 
+      <Dialog open={editing} onClose={() => setEditing(false)} title="Edit profile" size="sm">
+        <form onSubmit={event => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          setProfile({ name: String(data.get('name')).trim(), bio: String(data.get('bio')).trim() })
+          setEditing(false)
+        }}>
+          <Dialog.Body>
+            <div className="flex flex-col gap-4">
+              <Input label="Display name" name="name" defaultValue={profile.name} required pattern=".*\S.*" maxLength={40} fullWidth />
+              <Textarea label="Bio" name="bio" defaultValue={profile.bio} rows={4} maxLength={240} fullWidth />
+            </div>
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button>
+            <Button type="submit">Save changes</Button>
+          </Dialog.Footer>
+        </form>
+      </Dialog>
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="flex flex-col gap-4">
           <Card variant="shadow">
             <Card.Body>
               <div className="flex flex-col items-center text-center">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-vui-primary text-2xl font-bold text-white">
-                  AJ
-                </div>
-                <h2 className="mt-3 text-base font-bold text-vui-text">Alice Johnson</h2>
+                <Avatar name={profile.name} size="xl" status="online" />
+                <h2 className="mt-3 break-all text-base font-bold text-vui-text">{profile.name}</h2>
                 <p className="text-sm text-vui-text-muted">@alicejohnson</p>
-                <p className="mt-2 text-sm text-vui-text-muted">
-                  Frontend engineer building fast, accessible UIs. Open source contributor.
+                <p className="mt-2 max-w-full break-words text-sm text-vui-text-muted">
+                  {profile.bio}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-1">
                   <Badge variant="primary" size="sm">React</Badge>
@@ -52,7 +74,7 @@ export default function ProfileExamplePage() {
                   <Badge variant="default" size="sm">CSS</Badge>
                 </div>
                 <div className="mt-4 w-full">
-                  <Button fullWidth variant="outline" size="sm">Edit profile</Button>
+                  <Button fullWidth variant="outline" size="sm" onClick={() => setEditing(true)}>Edit profile</Button>
                 </div>
               </div>
             </Card.Body>
@@ -125,9 +147,7 @@ export default function ProfileExamplePage() {
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
                                 <div className="flex items-center gap-2">
-                                  <a href="#" className="text-sm font-semibold text-vui-primary hover:underline">
-                                    {project.name}
-                                  </a>
+                                  <span className="text-sm font-semibold">{project.name}</span>
                                   <Badge variant="default" size="sm">Public</Badge>
                                 </div>
                                 <p className="mt-1 text-xs text-vui-text-muted">{project.description}</p>

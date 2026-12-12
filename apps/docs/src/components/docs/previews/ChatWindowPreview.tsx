@@ -1,8 +1,10 @@
 'use client'
 
 import { ChatWindow, ChatHeader, ChatBubble, ChatInput, ChatTimestamp } from '@velocityuikit/velocityui'
+import { useState } from 'react'
 
 export function ChatWindowPreview() {
+  const [messages, setMessages] = useState<string[]>([])
   return (
     <div className="flex flex-col gap-6">
       <div>
@@ -10,7 +12,7 @@ export function ChatWindowPreview() {
         <div style={{ height: '24rem' }}>
           <ChatWindow
             header={<ChatHeader title="Alice Chen" subtitle="Online" status="online" />}
-            footer={<ChatInput placeholder="Type a message…" onSend={() => {}} />}
+            footer={<ChatInput aria-label="Message" placeholder="Type a message…" onSend={text => setMessages(previous => [...previous, text])} />}
           >
             <ChatTimestamp>Today</ChatTimestamp>
             <ChatBubble variant="received" username="Alice" timestamp="10:30 AM">
@@ -25,6 +27,9 @@ export function ChatWindowPreview() {
             <ChatBubble variant="sent" timestamp="10:33 AM" status="delivered">
               The AI variant is super useful for my project too.
             </ChatBubble>
+            {messages.map((message, index) => (
+              <ChatBubble key={index} variant="sent" status="delivered">{message}</ChatBubble>
+            ))}
           </ChatWindow>
         </div>
       </div>

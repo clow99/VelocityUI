@@ -10,21 +10,18 @@ const plans = [
     price: '$0',
     period: '/mo',
     features: ['5 projects', '10 team members', '1 GB storage', 'Community support'],
-    current: false,
   },
   {
     name: 'Pro',
     price: '$29',
     period: '/mo',
     features: ['Unlimited projects', '50 team members', '50 GB storage', 'Priority support', 'Custom domain'],
-    current: true,
   },
   {
     name: 'Enterprise',
     price: '$99',
     period: '/mo',
     features: ['Everything in Pro', 'Unlimited members', '1 TB storage', 'SLA guarantee', 'Dedicated support'],
-    current: false,
   },
 ]
 
@@ -54,6 +51,9 @@ const usage = [
 ]
 
 export default function BillingExamplePage() {
+  const [current, setCurrent] = useState('Pro')
+  const [method, setMethod] = useState('Visa ending in 4242')
+  const [chooseMethod, setChooseMethod] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const [upgradeOpen, setUpgradeOpen] = useState(false)
   const [cancelling, setCancelling] = useState(false)
@@ -73,6 +73,8 @@ export default function BillingExamplePage() {
   const handleUpgrade = () => {
     setUpgrading(true)
     setTimeout(() => {
+      setCurrent(selectedPlan)
+      setCancelled(false)
       setUpgrading(false)
       setUpgradeOpen(false)
     }, 1200)
@@ -83,7 +85,7 @@ export default function BillingExamplePage() {
       <div>
         <Title as="h1" size="xl">Billing</Title>
         <p className="mt-2 text-vui-text-muted">
-          A billing settings page built with Card, Badge, Progress, Dialog, Divider, Alert, and Button.
+          Switch plans, check usage or download a sample invoice.
         </p>
       </div>
 
@@ -97,9 +99,9 @@ export default function BillingExamplePage() {
         {plans.map((plan) => (
           <Card
             key={plan.name}
-            variant={plan.current ? 'shadow' : 'bordered'}
+            variant={plan.name === current ? 'shadow' : 'bordered'}
             size="md"
-            className={plan.current ? 'ring-2 ring-vui-primary' : ''}
+            className={plan.name === current ? 'ring-2 ring-vui-primary' : ''}
           >
             <Card.Header>
               <div className="flex items-center justify-between">
@@ -110,7 +112,7 @@ export default function BillingExamplePage() {
                     <span className="text-sm font-normal text-vui-text-muted">{plan.period}</span>
                   </p>
                 </div>
-                {plan.current && (
+                {plan.name === current && (
                   <Badge variant="primary" size="sm">Current plan</Badge>
                 )}
               </div>
@@ -128,7 +130,7 @@ export default function BillingExamplePage() {
               </ul>
             </Card.Body>
             <Card.Footer>
-              {plan.current ? (
+              {plan.name === current ? (
                 <Button
                   variant="outline"
                   fullWidth
@@ -144,7 +146,7 @@ export default function BillingExamplePage() {
                   size="sm"
                   onClick={() => { setSelectedPlan(plan.name); setUpgradeOpen(true) }}
                 >
-                  {plan.name === 'Starter' ? 'Downgrade' : 'Upgrade'}
+                  Switch to {plan.name}
                 </Button>
               )}
             </Card.Footer>
@@ -173,7 +175,7 @@ export default function BillingExamplePage() {
                         {item.used.toLocaleString()}{item.unit} / {item.limit.toLocaleString()}{item.unit}
                       </span>
                     </div>
-                    <Progress value={pct} size="sm" variant={variant} />
+                    <Progress aria-label={item.label} value={pct} size="sm" variant={variant} />
                   </div>
                 )
               })}
@@ -185,30 +187,22 @@ export default function BillingExamplePage() {
           <Card.Header>
             <div className="flex items-center justify-between">
               <p className="font-semibold text-vui-text">Payment method</p>
-              <Button size="sm" variant="outline">Update</Button>
+              <Button size="sm" variant="outline" onClick={() => setChooseMethod(true)}>Update</Button>
             </div>
           </Card.Header>
           <Card.Body>
-            <div className="flex items-center gap-4 rounded-lg border border-vui-border bg-vui-surface-muted p-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-vui-border bg-vui-surface-muted p-4">
               <div className="flex h-10 w-16 items-center justify-center rounded-md border border-vui-border bg-vui-surface text-xs font-bold text-vui-text">
-                VISA
+                {method.startsWith('Visa') ? 'VISA' : 'MC'}
               </div>
               <div>
-                <p className="text-sm font-medium text-vui-text">Visa ending in 4242</p>
+                <p className="text-sm font-medium text-vui-text">{method}</p>
                 <p className="text-xs text-vui-text-muted">Expires 08 / 2028</p>
               </div>
               <Badge variant="success" size="sm" className="ml-auto">Default</Badge>
             </div>
             <Divider className="my-4" />
-            <button className="flex w-full items-center justify-between rounded-lg border border-dashed border-vui-border px-4 py-3 text-sm text-vui-text-muted transition-colors hover:bg-vui-surface-muted hover:text-vui-text">
-              <span className="flex items-center gap-2">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="5" x2="12" y2="19" />
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                Add payment method
-              </span>
-            </button>
+            <p className="text-xs text-vui-text-muted">Choose between two fictional cards. Payment information stays read-only.</p>
           </Card.Body>
         </Card>
       </div>
@@ -250,11 +244,21 @@ export default function BillingExamplePage() {
         </Card.Body>
       </Card>
 
+      <Dialog open={chooseMethod} onClose={() => setChooseMethod(false)} title="Payment method" size="sm">
+        <Dialog.Body>
+          <div className="flex flex-col gap-3">
+            {['Visa ending in 4242', 'Mastercard ending in 1234'].map(card => (
+              <Button key={card} variant={method === card ? 'primary' : 'outline'} aria-pressed={method === card}
+                onClick={() => { setMethod(card); setChooseMethod(false) }}>{card}</Button>
+            ))}
+          </div>
+        </Dialog.Body>
+      </Dialog>
       <Dialog
         open={cancelOpen}
         onClose={() => setCancelOpen(false)}
         title="Cancel subscription"
-        description="Are you sure you want to cancel your Pro plan? You'll lose access to Pro features at the end of your billing period."
+        description={`Cancel your ${current} demo plan at the end of this billing period?`}
         size="sm"
       >
         <Dialog.Footer>
@@ -271,7 +275,7 @@ export default function BillingExamplePage() {
         open={upgradeOpen}
         onClose={() => setUpgradeOpen(false)}
         title={`Switch to ${selectedPlan}`}
-        description={`You're about to change your plan to ${selectedPlan}. The change will take effect immediately and your billing will be adjusted accordingly.`}
+        description={`Switch to ${selectedPlan} in this demo? No charge is made.`}
         size="sm"
       >
         <Dialog.Footer>

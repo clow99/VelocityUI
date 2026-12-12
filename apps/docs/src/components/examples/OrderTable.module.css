@@ -1,23 +1,44 @@
-.orders {
-  width: 100%;
-  font-size: .875rem;
-  text-align: left;
-  color: var(--vui-text);
+.panel {
+  border: 1px solid var(--vui-border);
+  border-radius: var(--vui-radius-lg, 14px);
+  background: var(--vui-surface);
+  box-shadow: var(--vui-shadow-sm);
 }
-.orders :is(th, td) { padding: .75rem .5rem; }
-.orders :is(th, td):first-child { padding-left: 0; }
-.orders :is(th, td):last-child { padding-right: 0; }
-.orders th { font-weight: 500; }
-.orders thead th { padding-top: 0; color: var(--vui-text-muted); }
-.orders tr { border-bottom: 1px solid var(--vui-border); }
-.orders tbody tr:last-child { border: none; }
-.amount, .date { text-align: right; }
-.id, .amount, .date { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.amount { font-weight: 600; }
-.date, .product { color: var(--vui-text-muted); }
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 156px 176px;
+  align-items: center;
+  gap: 10px;
+  padding: 16px;
+}
+.filters > div:first-child { max-width: 340px; }
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 4px 16px;
+  border-top: 1px solid var(--vui-border);
+  font-size: 13px;
+  color: var(--vui-text-muted);
+}
+.panel .orders {
+  border: 0;
+  border-top: 1px solid var(--vui-border);
+  border-radius: 0;
+}
+.orders tr > :nth-last-child(-n+2):not([colspan]) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.orders tbody th { white-space: nowrap; }
+.orders tbody td:nth-last-child(2) { font-weight: 600; }
+.orders tbody td:last-child { color: var(--vui-text-muted); }
+.person { display: flex; align-items: center; gap: 10px; }
 
-@media (max-width: 767px) {
-  .orders, .orders tbody { display: block; }
+@media (max-width: 860px) {
+  .orders table, .orders tbody { display: block; }
   .orders thead {
     position: absolute;
     width: 1px;
@@ -28,18 +49,25 @@
   .orders tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: .375rem .625rem;
+    gap: 6px 10px;
     align-items: center;
-    padding-block: 1rem;
+    padding: 14px 16px;
   }
-  .orders tbody tr:first-child { padding-top: 0; }
-  .orders tbody tr:last-child { padding-bottom: 0; }
-  .orders tbody :is(th, td) { padding: 0; }
-  .orders .id { grid-area: 1 / 1; font-weight: 600; }
-  .amount { grid-area: 1 / 2; }
-  .customer { grid-area: 2 / 1; }
-  .status { grid-area: 2 / 2; justify-self: end; }
-  .product { grid-area: 3 / 1; font-size: .8125rem; }
-  .date { grid-area: 3 / 2; font-size: .8125rem; }
-  .customer + .status ~ .date { grid-column: 1 / -1; text-align: left; }
+  .panel .orders tbody tr > :is(th, td) { padding: 0; }
+  .orders tbody th { grid-area: 1 / 1; }
+  .orders tbody td:nth-last-child(2) { grid-area: 1 / 2; }
+  .orders tbody td:nth-child(2) { grid-area: 2 / 1; }
+  .orders tbody td:nth-last-child(3) { grid-area: 2 / 2; justify-self: end; }
+  .orders tbody td:nth-child(3):nth-last-child(4) { grid-area: 3 / 1; color: var(--vui-text-muted); }
+  .orders tbody td:last-child { grid-area: 3 / 2; }
+  .orders tbody td:last-child:nth-child(5) { grid-column: 1 / -1; text-align: left; }
+  .panel .orders tbody td[colspan] { grid-area: 1 / 1 / auto / -1; padding-block: 16px; }
+  .person > span { display: none; }
+}
+@media (max-width: 680px) {
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .filters > div:first-child { grid-column: 1 / -1; max-width: none; }
+}
+@media (max-width: 400px) {
+  .filters { grid-template-columns: minmax(0, 1fr); }
 }

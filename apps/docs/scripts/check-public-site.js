@@ -25,13 +25,13 @@ async (page) => {
     check(!clipped.length, 'Clipped content: ' + clipped.join(', '))
   }
   let downloads = 0
-  const download = async (trigger, filename, sample) => {
+  const download = async (trigger, filename, sample, prefix = 'velocityui-') => {
     const [file] = await Promise.all([
       page.waitForEvent('download', { timeout: 6000 }),
       trigger.click(),
     ])
     check(!await file.failure(), filename + ' download failed')
-    check(file.suggestedFilename() === 'velocityui-' + filename, file.suggestedFilename())
+    check(file.suggestedFilename() === prefix + filename, file.suggestedFilename())
     const text = decodeURIComponent(file.url().split(',')[1])
     check(text.includes(sample), 'Unexpected content in ' + filename)
     downloads++
@@ -96,8 +96,14 @@ async (page) => {
     await dialog.waitFor({ state: 'hidden', timeout: 1500 })
   }
 
-  const playgrounds = ['button', 'input', 'select', 'dialog', 'table']
-  for (const kind of playgrounds) {
+  await visit('/docs')
+  await page.getByRole('button', { name: /Playgrounds \(/ }).click()
+  await page.reload()
+  await page.getByRole('button', { name: /Playgrounds \(/, pressed: true }).waitFor()
+  const playgrounds = await cards.evaluateAll(links => links.map(a => a.pathname.split('/').pop()))
+  check(playgrounds.length === 14, 'Unexpected playground count')
+  // Keep Table last for the keyboard sorting checks below.
+  for (const kind of [...playgrounds.filter(kind => kind !== 'table'), 'table']) {
     await visit('/docs/' + kind)
     const panel = page.locator('[data-playground="' + kind + '"]')
     const settings = panel.getByRole('group', { name: 'Playground settings' })
@@ -109,7 +115,7 @@ async (page) => {
       await fits(panel)
       await fits(panel.locator('label, pre, button'))
     }
-    await settings.getByLabel('Size').selectOption('lg')
+    if (kind !== 'tabs') await settings.getByLabel('Size').selectOption('lg')
     let expected
     if (kind === 'button') {
       check(!await settings.locator('option[value="soft"]').count(), 'Unreleased variant available to copy')
@@ -140,6 +146,39 @@ async (page) => {
       await page.keyboard.press('Escape')
       await dialog.waitFor({ state: 'hidden' })
       expected = 'closeOnOverlayClick={false}'
+    } else if (kind === 'tabs') {
+      await settings.getByLabel('Variant').selectOption('boxed')
+      await demo.getByRole('tab', { name: 'Team' }).click()
+      await settings.getByLabel('Disable Team tab').check()
+      check(await demo.getByRole('tab', { selected: true }).innerText() === 'Tasks', 'Disabled tab is active')
+      expected = 'variant="boxed"'
+    } else if (kind === 'badge') {
+      await settings.getByLabel('Variant').selectOption('warning')
+      check(await demo.getByText('Pending').isVisible(), 'Wrong badge label')
+      expected = 'variant="warning"'
+    } else if (kind === 'avatar') {
+      await settings.getByLabel('Shape').selectOption('square')
+      expected = 'shape="square"'
+    } else if (kind === 'progress') {
+      await settings.getByRole('slider').press('End')
+      check(await demo.getByRole('progressbar').getAttribute('aria-valuenow') === '100', 'Progress value')
+      expected = 'value={100}'
+    } else if (kind === 'radiogroup') {
+      await settings.getByLabel('Layout').selectOption('horizontal')
+      await demo.getByText('Annual').click()
+      check(await demo.getByRole('radio', { name: 'Annual' }).isChecked(), 'Plan selection')
+      expected = 'orientation="horizontal"'
+    } else if (kind === 'textarea') {
+      await settings.getByLabel('State').selectOption('error')
+      expected = 'error="Add a few more details."'
+    } else if (['slider', 'switch', 'checkbox'].includes(kind)) {
+      const input = demo.getByRole(kind)
+      await input.press(kind === 'slider' ? 'ArrowRight' : 'Space')
+      if (kind === 'slider') check(await input.inputValue() === '70', 'Slider keyboard change')
+      else check(await input.isChecked(), 'Toggle ' + kind)
+      await settings.getByLabel('Disabled').check()
+      check(await input.isDisabled(), 'Still enabled ' + kind)
+      expected = 'disabled'
     } else {
       await resize(320)
       await fits(demo.getByRole('button'))
@@ -151,8 +190,8 @@ async (page) => {
       expected = 'bordered'
     }
     const output = await code.textContent()
-    check(output.startsWith("'use client'") && output.includes(expected) && output.includes('size="lg"'), 'Generated TSX mismatch')
-    if (kind !== 'button') {
+    check(output.startsWith("'use client'") && output.includes(expected) && (kind === 'tabs' || output.includes('size="lg"')), 'Generated TSX mismatch')
+    if (output.split('\n').length > 11) {
       await panel.getByRole('button', { name: /Show all \d+ lines/ }).click()
       check(await code.evaluate(el => el.scrollHeight <= el.clientHeight + 1), 'Expanded code is clipped')
       await panel.getByRole('button', { name: 'Show less' }).click()
@@ -195,6 +234,23 @@ async (page) => {
     links => [...new Set(links.map(a => a.pathname))],
   )
   check(examples.includes('/examples/dashboard') && examples.includes('/examples/team'), 'Missing demos')
+  check(await page.locator('main a[href^="/examples/"]').count() === examples.length, 'Duplicate gallery cards')
+  const filter = page.getByRole('combobox', { name: 'Filter by component' })
+  await filter.selectOption('Table')
+  await button('List view').click()
+  await page.reload()
+  await page.getByRole('button', { name: 'List view', pressed: true }).waitFor()
+  check(await filter.inputValue() === 'Table', 'Component filter lost')
+  check(await page.locator('main a[href^="/examples/"]').count() === 2, 'Table example match')
+  await page.getByRole('searchbox', { name: 'Search examples' }).fill('overview')
+  await page.locator('main a[href="/examples/dashboard"]').click()
+  await page.locator('.example-info summary').click()
+  await page.getByRole('navigation', { name: 'Components used in this example' }).getByText('Table', { exact: true }).click()
+  await page.waitForURL('**/docs/table')
+  await page.getByRole('link', { name: '2 page examples' }).click()
+  await page.waitForURL('**/examples?component=Table')
+  await button('Clear filters').click()
+  check(await page.locator('main a[href^="/examples/"]').count() === examples.length, 'Gallery reset')
   const titles = new Set()
   await resize(320)
   for (const path of examples) {
@@ -267,6 +323,19 @@ async (page) => {
     check(count === 5 && content.includes('$120.00'), 'Missing order data')
     await report.waitFor({ state: 'hidden' })
   }
+  await page.getByRole('combobox', { name: 'Order status' }).click()
+  await page.getByRole('option', { name: 'Completed' }).click()
+  await page.getByRole('combobox', { name: 'Sort orders' }).click()
+  await page.getByRole('option', { name: 'Highest amount' }).click()
+  check((await page.getByRole('rowheader').allTextContents()).join() === '#ORD-003,#ORD-001,#ORD-005', 'Filtered order sort')
+  await button('Export Report').click()
+  const filtered = JSON.parse(await download(button('Export'), 'orders.json', '#ORD-003'))
+  check(filtered.length === 3 && filtered[0].Amount === '$345.00', 'Incorrect filtered JSON')
+  const orderSearch = page.getByRole('searchbox', { name: 'Search orders' })
+  await orderSearch.fill('absent')
+  check(await button('Export Report').isDisabled(), 'Empty export')
+  await button('Reset filters').click()
+  check(await page.getByRole('rowheader').count() === 5, 'Order reset')
   await visit('/examples/analytics')
   await download(button('Export CSV'), 'analytics-chart-7d.csv', '"Mon","14200","38100"')
   await page.getByRole('tab', { name: 'Pages' }).click()
@@ -280,6 +349,10 @@ async (page) => {
   await download(button('Export CSV'), 'analytics-chart-30d.csv', '"Mon","56800","152400"')
   await visit('/examples/ecommerce')
   await download(button('Export CSV'), 'store-orders-month.csv', '"#5091","Emma Wilson"')
+  await orderSearch.fill('hub')
+  const usb = await download(button('Export CSV'), 'store-orders-month.csv', 'USB-C Hub')
+  check(usb.split('\r\n').length === 2, 'Incorrect filtered CSV')
+  await button('Reset filters').click()
   await page.getByRole('tab', { name: 'Top Products' }).click()
   await download(button('Export CSV'), 'store-products-month.csv', '"Wireless Headphones","312"')
   await page.getByRole('combobox', { name: 'Sales period' }).click()
@@ -289,6 +362,113 @@ async (page) => {
   const week = await download(button('Export CSV'), 'store-orders-week.csv', '"#5090","James Lee"')
   const visible = await page.getByRole('rowheader').count()
   check(visible === 2 && week.split('\r\n').length === visible + 1, 'Wrong weekly order count')
+
+  await visit('/examples/checkout')
+  await button('Fill sample details').click()
+  await page.getByText(/Express \(2/).click()
+  await button('Continue to Payment').click()
+  await page.getByText('PayPal', { exact: true }).click()
+  check(!await page.getByLabel('Demo card number').count(), 'Card shown for wallet')
+  await button('Review Order').click()
+  await fits(button('Simulate order · $250.81'))
+  await button('Back').click()
+  check(await page.getByRole('radio', { name: 'PayPal' }).isChecked(), 'Wallet lost')
+  await button('Back').click()
+  check(await page.getByLabel('First name').inputValue() === 'Maya', 'Address lost')
+  await button('Continue to Payment').click()
+  await button('Review Order').click()
+  await button('Simulate order · $250.81').click()
+  await button('Start over').click()
+  check(await page.getByLabel('First name').inputValue() === '', 'Checkout reset')
+
+  await visit('/examples/login')
+  await button('Fill sample details').click()
+  await button('Sign in').click()
+  await button('Try again').click()
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await page.waitForURL('**/examples/forgot-password')
+
+  await visit('/examples/profile')
+  await button('Edit profile').click()
+  await page.getByLabel('Display name').fill('Maya Example')
+  await page.getByLabel('Bio', { exact: true }).fill('Building accessible apps.')
+  await button('Save changes').click()
+  await page.getByRole('heading', { name: 'Maya Example' }).waitFor()
+  await page.getByText('Building accessible apps.').waitFor()
+
+  await visit('/examples/settings')
+  const firstName = page.getByLabel('First name')
+  await firstName.fill('Maya')
+  await button('Save changes').click()
+  await page.getByText('Settings saved successfully.').waitFor()
+  await firstName.fill('Draft')
+  await button('Cancel').click()
+  check(await firstName.inputValue() === 'Maya', 'Settings did not revert to the last save')
+
+  await visit('/examples/team')
+  await button('Invite member').click()
+  const email = page.getByLabel('Email address')
+  await email.fill('BOB@example.com')
+  await button('Add member').click()
+  await page.getByText('This address is already on the team.').waitFor()
+  await email.fill('maya@example.com')
+  await button('Add member').click()
+  await button('Done').click()
+  await page.getByRole('tab', { name: 'Members (6)' }).waitFor()
+  await page.getByText('maya@example.com', { exact: true }).waitFor()
+
+  await visit('/examples/billing')
+  await button('Update').click()
+  await button('Mastercard ending in 1234').click()
+  await page.getByText('Mastercard ending in 1234', { exact: true }).waitFor()
+  await button('Switch to Enterprise').click()
+  await button('Confirm switch').click()
+  await button('Switch to Pro').waitFor()
+  await download(page.getByRole('link', { name: 'Download receipt for INV-2026-03' }), 'INV-2026-03.txt', 'Amount paid: $29.00', '')
+
+  await visit('/examples/form')
+  const subject = page.getByRole('combobox', { name: /Subject/ })
+  await subject.click()
+  await page.getByRole('option', { name: 'Billing' }).click()
+  await page.getByText('Phone', { exact: true }).last().click()
+  const phone = page.getByPlaceholder('+1 (555) 000-0000')
+  check(await phone.evaluate(input => input.required), 'Missing phone validation')
+  await button('Clear').click()
+  check(await subject.innerText() === 'Select a topic...', 'Subject not reset')
+  check(!await phone.evaluate(input => input.required), 'Phone validation not reset')
+
+  await visit('/examples/survey')
+  await page.getByRole('slider').press('Home')
+  await button('Next').click()
+  check(await button('Next').isDisabled(), 'Missing required answer')
+  await page.getByText('Definitely would', { exact: true }).click()
+  await button('Next').click()
+  await page.getByText('Weekly', { exact: true }).click()
+  await page.getByText('Accessibility', { exact: true }).first().click()
+  await button('Next').click()
+  await button('Submit survey').click()
+  await page.getByText('You rated your experience 0 out of 10.').waitFor()
+  await button('Submit another response').click()
+  check(await page.getByRole('slider').inputValue() === '8', 'Survey response not reset')
+
+  await visit('/examples/team-chat')
+  await button('Preview dashboard.webp').click()
+  const preview = page.getByRole('dialog', { name: 'dashboard.webp' })
+  await preview.getByRole('img').waitFor()
+  await page.keyboard.press('Escape')
+  await preview.waitFor({ state: 'hidden' })
+  await download(button('Download chat-checklist.txt'), 'chat-checklist.txt', 'Expand a thread.', '')
+
+  await resize(1440)
+  await visit('/examples/direct-messages')
+  const composer = page.getByPlaceholder(/Message Alice/)
+  await composer.fill('My draft')
+  await page.getByRole('option', { name: /Alice Chen/ }).press('ArrowDown')
+  check(await page.getByPlaceholder(/Message Bob/).inputValue() === '', 'Draft leaked')
+  await page.getByRole('option', { name: /Bob Smith/ }).press('Home')
+  check(await composer.inputValue() === 'My draft', 'Draft lost')
+  await button('Send message').click()
+  check(await composer.inputValue() === '', 'Draft not cleared')
 
   await resize(320)
   for (const path of componentLinks) {
