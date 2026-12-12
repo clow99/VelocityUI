@@ -3,7 +3,7 @@
 > This document is written for AI coding agents (Copilot, Cursor, Claude, GPT, etc.) that are asked to build, modify, or extend React applications using the **VelocityUI** component library.
 
 Package name: `@velocityuikit/velocityui`
-Version: `0.1.x`
+Version: `0.1.19`
 Source: https://github.com/clow99/VelocityUI
 
 ---
@@ -13,9 +13,9 @@ Source: https://github.com/clow99/VelocityUI
 ### Install
 
 ```bash
-npm install @velocityuikit/velocityui
+npm install @velocityuikit/velocityui@0.1.19
 # or
-pnpm add @velocityuikit/velocityui
+pnpm add @velocityuikit/velocityui@0.1.19
 ```
 
 ### Required CSS Import
@@ -31,26 +31,37 @@ import '@velocityuikit/velocityui/dist/style.css';
 ```tsx
 // app/layout.tsx (Next.js App Router)
 import '@velocityuikit/velocityui/dist/style.css';
-import { ToastProvider } from '@velocityuikit/velocityui';
+import Providers from './providers';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <ToastProvider>
+        <Providers>
           {children}
-        </ToastProvider>
+        </Providers>
       </body>
     </html>
   );
 }
 ```
 
-> **Rule:** Always add `ToastProvider` at the root if the application uses the `Toast` / `useToast()` API anywhere in the tree. Calling `useToast()` outside a provider will throw.
+```tsx
+// app/providers.tsx
+'use client'
+
+import { ToastProvider } from '@velocityuikit/velocityui'
+
+export default function Providers({ children }: { children: React.ReactNode }) {
+  return <ToastProvider>{children}</ToastProvider>
+}
+```
+
+Use this wrapper when the app calls `useToast()`. Otherwise render `children` directly in the layout.
 
 ### Next.js client boundaries
 
-Keep the root layout a Server Component. The package includes a client directive, but your own components that use state, event handlers, `useToast()`, or compound APIs such as `Card.Body` and `Dialog.Footer` must start with `'use client'`. Import the stylesheet in the root layout. No Tailwind configuration is needed.
+Keep the root layout a Server Component and import the stylesheet there. Version 0.1.19 ships without a client directive. Put `'use client'` before the imports in your VelocityUI component file. Render that component from your server page or layout.
 
 ---
 
@@ -66,12 +77,12 @@ import { Button, Input, Card, Badge, ... } from '@velocityuikit/velocityui';
 
 | Component | Import | Key Props |
 |---|---|---|
-| `Button` | `{ Button }` | `variant`, `size`, `loading`, `iconOnly` (supply `aria-label`), `fullWidth`, `leftIcon`, `rightIcon`, `disabled` |
-| `Input` | `{ Input }` | `label`, `size`, `error`, `hint`, `leftIcon`, `rightIcon`, `leadingAddon`, `trailingAddon`, `search`, `required`, `fullWidth` |
+| `Button` | `{ Button }` | `variant`, `size`, `loading`, `fullWidth`, `leftIcon`, `rightIcon`, `disabled` |
+| `Input` | `{ Input }` | `label`, `size`, `error`, `hint`, `leftIcon`, `rightIcon`, `search`, `required`, `fullWidth` |
 | `Textarea` | `{ Textarea }` | `label`, `size`, `error`, `hint`, `resize`, `required`, `fullWidth` |
 | `Select` | `{ Select }` | `label`, `options`, `placeholder`, `error`, `hint`, `size`, `required`, `fullWidth` |
-| `Checkbox` | `{ Checkbox }` | `label`, `description`, `variant` (`default` / `card`), `error`, `size`, `checked`, `defaultChecked`, `disabled` |
-| `RadioGroup` | `{ RadioGroup }` | `name`, `label`, `options` (with optional `icon`, `description`, `meta`), `variant` (`default` / `cards`), `value`, `defaultValue`, `onChange`, `orientation`, `size`, `error` |
+| `Checkbox` | `{ Checkbox }` | `label`, `description`, `error`, `size`, `checked`, `defaultChecked`, `disabled` |
+| `RadioGroup` | `{ RadioGroup }` | `name`, `label`, `options` (with optional `description`, `disabled`), `value`, `defaultValue`, `onChange`, `orientation`, `size`, `error` |
 | `Switch` | `{ Switch }` | `label`, `description`, `size`, `checked`, `defaultChecked`, `disabled` |
 | `Slider` | `{ Slider }` | `value`, `onChange`, `min`, `max`, `step`, `label`, `showValue`, `size`, `disabled` |
 | `NumberInput` | `{ NumberInput }` | `value`, `onChange`, `min`, `max`, `step`, `label`, `error`, `hint`, `size`, `disabled` |
@@ -81,8 +92,8 @@ import { Button, Input, Card, Badge, ... } from '@velocityuikit/velocityui';
 
 | Component | Import | Key Props |
 |---|---|---|
-| `Avatar` | `{ Avatar }` | `src`, `alt`, `name` (initials fallback), `tone`, `ring`, `size`, `shape`, `status`; `Avatar.Group` accepts children, `max`, and `size` |
-| `Badge` | `{ Badge }` | `variant`, `appearance` (`soft` / `outline` / `solid`), `size`, `dot`, `leftIcon` |
+| `Avatar` | `{ Avatar }` | `src`, `alt`, `name` (initials fallback), `size`, `shape`, `status` |
+| `Badge` | `{ Badge }` | `variant`, `size`, `dot`, `leftIcon` |
 | `EmptyState` | `{ EmptyState }` | `title`, `description`, `icon`, `action` |
 | `Skeleton` | `{ Skeleton }` | `width`, `height`, `radius`, `lines`, `gap` |
 | `Table` | `{ Table }` | `columns`, `data`, `sortKey`, `sortDir`, `onSort`, `striped`, `bordered`, `size` |
@@ -136,7 +147,7 @@ Most components share a consistent size scale and variant system.
 - `"lg"` — spacious, larger text
 
 ### Button Variants
-`"primary"` | `"secondary"` | `"outline"` | `"ghost"` | `"danger"` | `"soft"`
+`"primary"` | `"secondary"` | `"outline"` | `"ghost"` | `"danger"`
 
 ### Badge / Tag Variants
 `"default"` | `"info"` | `"success"` | `"warning"` | `"danger"` | `"primary"`
@@ -394,10 +405,9 @@ Task: [describe the UI feature or change here]
 ### Button
 ```tsx
 <Button
-  variant="primary"       // "primary" | "secondary" | "outline" | "ghost" | "danger" | "soft"
+  variant="primary"       // "primary" | "secondary" | "outline" | "ghost" | "danger"
   size="md"               // "sm" | "md" | "lg"
   loading={false}         // shows spinner, disables interaction
-  iconOnly={false}        // equal width and height; requires an aria-label when true
   fullWidth={false}       // fills container width
   leftIcon={<Icon />}     // ReactNode
   rightIcon={<Icon />}    // ReactNode
@@ -420,8 +430,6 @@ Task: [describe the UI feature or change here]
   leftIcon={<Icon />}
   rightIcon={<Icon />}
   search={false}          // shows built-in search icon
-  leadingAddon="https://" // outside editable value; optional
-  trailingAddon=".design" // outside editable value; optional
   searchIconPosition="left" // "left" | "right"
   required={false}        // adds visual asterisk
   fullWidth={false}
@@ -450,7 +458,6 @@ Task: [describe the UI feature or change here]
 ```tsx
 <RadioGroup
   name="plan"             // required — shared name for radio inputs
-  variant="cards"        // "default" | "cards"
   label="Choose plan"
   options={[
     { value: 'free', label: 'Free', description: 'Up to 3 projects' },

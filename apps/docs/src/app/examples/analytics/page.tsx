@@ -10,32 +10,8 @@ import {
   Title,
   Tooltip,
 } from '@velocityuikit/velocityui'
+import { downloadReport } from '@/lib/exampleReports'
 import { useState } from 'react'
-
-const kpis = [
-  {
-    label: 'Total Visitors',
-    value: '124,530',
-    change: '+18.2%',
-    up: true,
-    tooltip: 'Unique visitors this month',
-  },
-  {
-    label: 'Page Views',
-    value: '398,210',
-    change: '+22.7%',
-    up: true,
-    tooltip: 'Total page views this month',
-  },
-  { label: 'Bounce Rate', value: '42.3%', change: '-4.1%', up: true, tooltip: 'Lower is better' },
-  {
-    label: 'Avg. Session',
-    value: '3m 28s',
-    change: '+0:12',
-    up: true,
-    tooltip: 'Average time on site',
-  },
-]
 
 const topPages = [
   { path: '/home', views: 48210, change: '+12%', up: true },
@@ -47,12 +23,11 @@ const topPages = [
 ]
 
 const trafficSources = [
-  { source: 'Organic Search', visits: 54200, pct: 43 },
-  { source: 'Direct', visits: 31800, pct: 25 },
-  { source: 'Referral', visits: 22600, pct: 18 },
-  { source: 'Social', visits: 11400, pct: 9 },
-  { source: 'Email', visits: 4530, pct: 4 },
-  { source: 'Other', visits: 0, pct: 1 },
+  { source: 'Organic Search', visits: 54200 },
+  { source: 'Direct', visits: 31800 },
+  { source: 'Referral', visits: 22600 },
+  { source: 'Social', visits: 11400 },
+  { source: 'Email', visits: 4530 },
 ]
 
 const weeklyData = [
@@ -65,45 +40,72 @@ const weeklyData = [
   { day: 'Sun', visitors: 16530, views: 44510 },
 ]
 
-const maxVisitors = Math.max(...weeklyData.map((d) => d.visitors))
+// The fictional reporting window ends on Sunday. Aggregate matching weekdays.
+function analyticsReport(days: number) {
+  const chart = weeklyData.map(({ day, visitors, views }, index) => {
+    const occurrences = Math.floor((days + index) / 7)
+    return { day, visitors: visitors * occurrences, views: views * occurrences }
+  })
+  const visitors = chart.reduce((sum, row) => sum + row.visitors, 0)
+  const views = chart.reduce((sum, row) => sum + row.views, 0)
+  const weeklyViews = weeklyData.reduce((sum, row) => sum + row.views, 0)
+  const weeklyVisits = trafficSources.reduce((sum, row) => sum + row.visits, 0)
+  const pages = topPages.map(page => ({ ...page, views: Math.round(page.views * views / weeklyViews) }))
+  const sources = trafficSources.map(({ source, visits }) => ({
+    source,
+    visits: Math.round(visits * visitors / weeklyVisits),
+    pct: Math.round(100 * visits / weeklyVisits),
+  }))
+  const kpis = [
+    { label: 'Total Visitors', value: visitors.toLocaleString('en-US'), change: '+18.2%', tooltip: 'Visitors in the selected period' },
+    { label: 'Page Views', value: views.toLocaleString('en-US'), change: '+22.7%', tooltip: 'Page views in the selected period' },
+    { label: 'Bounce Rate', value: '42.3%', change: '-4.1%', tooltip: 'Lower is better' },
+    { label: 'Avg. Session', value: '3m 28s', change: '+0:12', tooltip: 'Average time on site' },
+  ]
+  return { chart, pages, sources, kpis }
+}
 
-const chartContent = (
-  <Card variant="bordered">
-    <Card.Body>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-4 text-xs text-vui-text-muted">
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-vui-primary" />
-            Visitors
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-vui-primary opacity-30" />
-            Page Views
-          </span>
-        </div>
-        <div className="flex items-end gap-2 overflow-x-auto pb-2" style={{ height: 160 }}>
-          {weeklyData.map((d) => (
-            <div key={d.day} className="flex flex-1 flex-col items-center gap-1 min-w-[36px]">
-              <div className="flex w-full items-end gap-0.5" style={{ height: 120 }}>
-                <div
-                  className="flex-1 rounded-t-sm bg-vui-primary opacity-30"
-                  style={{ height: `${(d.views / (maxVisitors * 4)) * 100}%` }}
-                />
-                <div
-                  className="flex-1 rounded-t-sm bg-vui-primary"
-                  style={{ height: `${(d.visitors / maxVisitors) * 100}%` }}
-                />
+function TrafficChart({ data }: { data: typeof weeklyData }) {
+  const maxViews = Math.max(...data.map(row => row.views))
+  return (
+    <Card variant="bordered">
+      <Card.Body>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-4 text-xs text-vui-text-muted">
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-vui-primary" />
+              Visitors
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-2.5 w-2.5 rounded-sm bg-vui-primary opacity-30" />
+              Page Views
+            </span>
+          </div>
+          <div className="flex items-end gap-1 pb-2 sm:gap-2" style={{ height: 160 }}>
+            {data.map((d) => (
+              <div key={d.day} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                <div className="flex w-full items-end gap-0.5" style={{ height: 120 }}
+                  role="img" aria-label={`${d.day}: ${d.visitors} visitors, ${d.views} page views`}>
+                  <div
+                    className="flex-1 rounded-t-sm bg-vui-primary opacity-30"
+                    style={{ height: `${(d.views / maxViews) * 100}%` }}
+                  />
+                  <div
+                    className="flex-1 rounded-t-sm bg-vui-primary"
+                    style={{ height: `${(d.visitors / maxViews) * 100}%` }}
+                  />
+                </div>
+                <span className="text-xs text-vui-text-muted">{d.day}</span>
               </div>
-              <span className="text-xs text-vui-text-muted">{d.day}</span>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-    </Card.Body>
-  </Card>
-)
+      </Card.Body>
+    </Card>
+  )
+}
 
-const topPagesContent = (
+const renderPages = (pages: typeof topPages) => (
   <Card variant="bordered">
     <Card.Body>
       <div className="overflow-x-auto">
@@ -116,11 +118,11 @@ const topPagesContent = (
             </tr>
           </thead>
           <tbody className="divide-y divide-vui-border">
-            {topPages.map((page) => (
+            {pages.map((page) => (
               <tr key={page.path}>
                 <td className="py-3 font-mono text-vui-primary">{page.path}</td>
                 <td className="py-3 text-right font-medium text-vui-text">
-                  {page.views.toLocaleString()}
+                  {page.views.toLocaleString('en-US')}
                 </td>
                 <td className="py-3 text-right">
                   <Badge variant={page.up ? 'success' : 'danger'} size="sm">
@@ -136,16 +138,16 @@ const topPagesContent = (
   </Card>
 )
 
-const sourcesContent = (
+const renderSources = (sources: ReturnType<typeof analyticsReport>['sources']) => (
   <Card variant="bordered">
     <Card.Body>
       <div className="flex flex-col gap-4">
-        {trafficSources.map((src) => (
+        {sources.map((src) => (
           <div key={src.source} className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-sm">
               <span className="font-medium text-vui-text">{src.source}</span>
               <span className="text-vui-text-muted">
-                {src.visits > 0 ? src.visits.toLocaleString() : '—'}{' '}
+                {src.visits.toLocaleString('en-US')}{' '}
                 <span className="text-xs">({src.pct}%)</span>
               </span>
             </div>
@@ -159,6 +161,17 @@ const sourcesContent = (
 
 export default function AnalyticsExamplePage() {
   const [range, setRange] = useState('7d')
+  const [tab, setTab] = useState('chart')
+  const { chart, pages, sources, kpis } = analyticsReport(parseInt(range, 10))
+
+  function exportTab() {
+    const rows = tab === 'pages'
+      ? pages.map(page => ({ Page: page.path, Views: page.views, Change: page.change }))
+      : tab === 'sources'
+        ? sources.map(source => ({ Source: source.source, Visits: source.visits, Share: `${source.pct}%` }))
+        : chart.map(day => ({ Day: day.day, Visitors: day.visitors, 'Page views': day.views }))
+    downloadReport(`analytics-${tab}-${range}`, rows)
+  }
 
   return (
     <div className="flex flex-col gap-8">
@@ -171,14 +184,14 @@ export default function AnalyticsExamplePage() {
             A site analytics dashboard built with Card, Badge, Progress, Tabs, Tooltip, and Select.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <Select value={range} onChange={(e) => setRange(e.target.value)} size="sm">
+        <div className="report-actions">
+          <Select fullWidth aria-label="Analytics period" value={range} onChange={(e) => setRange(e.target.value)} size="sm">
             <option value="7d">Last 7 days</option>
             <option value="30d">Last 30 days</option>
             <option value="90d">Last 90 days</option>
           </Select>
-          <Button size="sm" variant="outline">
-            Export
+          <Button size="sm" variant="outline" onClick={exportTab}>
+            Export CSV
           </Button>
         </div>
       </div>
@@ -188,11 +201,9 @@ export default function AnalyticsExamplePage() {
           <Card key={kpi.label} variant="shadow" size="sm">
             <Card.Body>
               <p className="text-xs font-medium text-vui-text-muted">{kpi.label}</p>
-              <p className="mt-1 text-2xl font-bold text-vui-text">{kpi.value}</p>
+              <p className="mt-1 text-xl font-bold text-vui-text sm:text-2xl">{kpi.value}</p>
               <Tooltip content={kpi.tooltip} placement="bottom">
-                <p
-                  className={`mt-1 inline-block cursor-default text-xs font-medium ${kpi.up ? 'text-green-600' : 'text-red-500'}`}
-                >
+                <p className="mt-1 inline-block cursor-default text-xs font-medium trend-gain">
                   {kpi.change} vs prev period
                 </p>
               </Tooltip>
@@ -202,11 +213,12 @@ export default function AnalyticsExamplePage() {
       </div>
 
       <Tabs
-        defaultValue="chart"
+        value={tab}
+        onChange={setTab}
         items={[
-          { value: 'chart', label: 'Visitors & Views', children: chartContent },
-          { value: 'pages', label: 'Top Pages', children: topPagesContent },
-          { value: 'sources', label: 'Traffic Sources', children: sourcesContent },
+          { value: 'chart', label: 'Traffic', children: <TrafficChart data={chart} /> },
+          { value: 'pages', label: 'Pages', children: renderPages(pages) },
+          { value: 'sources', label: 'Sources', children: renderSources(sources) },
         ]}
       />
     </div>

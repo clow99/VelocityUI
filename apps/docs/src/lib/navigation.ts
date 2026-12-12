@@ -98,7 +98,9 @@ export const componentCategories: ComponentCategory[] = [
   },
 ]
 
-export const docsComponents: ComponentEntry[] = componentCategories.flatMap((c) => c.items)
+export const docsComponents = componentCategories.flatMap(({ label, items }) =>
+  items.map(item => ({ ...item, group: label })),
+)
 
 export const pageExamples = [
   {

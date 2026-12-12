@@ -1,4 +1,5 @@
 import { CodeBlock } from '@/components/docs/CodeBlock'
+import { PackageManagerTabs } from '@/components/docs/PackageManagerTabs'
 import Link from 'next/link'
 
 export const metadata = {
@@ -37,8 +38,7 @@ export default function IntroductionPage() {
         </p>
         <p className="text-sm leading-relaxed text-vui-text-subtle">
           The library ships as a standard npm package with full TypeScript support, tree-shakeable
-          exports, and a single CSS file you import once. There is no extra configuration, no
-          provider wrap, and no build-time magic.
+          exports, and a single CSS file you import once. Only toast notifications need a provider.
         </p>
       </section>
 
@@ -87,7 +87,7 @@ export default function IntroductionPage() {
         <div className="flex flex-col gap-6">
           <div>
             <p className="mb-2 text-sm font-medium text-vui-text">1. Install</p>
-            <CodeBlock language="bash" code="npm install @velocityuikit/velocityui" />
+            <PackageManagerTabs />
           </div>
           <div>
             <p className="mb-2 text-sm font-medium text-vui-text">2. Import the stylesheet</p>

@@ -11,7 +11,7 @@ const links = [
   { label: 'Components', href: '/docs' },
   { label: 'Examples', href: '/examples' },
 ]
-export function Navbar() {
+export function Navbar({ descriptions }: { descriptions: Record<string, string> }) {
   const pathname = usePathname()
   const [menuOpen, setMenuOpen] = useState(false)
   const header = useRef<HTMLElement>(null)
@@ -73,7 +73,7 @@ export function Navbar() {
           ))}
         </nav>
         <div className="nav-actions">
-          <SiteSearch />
+          <SiteSearch descriptions={descriptions} />
           <a
             className="source-link"
             href="https://github.com/clow99/VelocityUI"

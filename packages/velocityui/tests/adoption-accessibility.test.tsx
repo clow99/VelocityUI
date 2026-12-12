@@ -1,9 +1,47 @@
 import React from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { Button, Dropdown, Pagination, RadioGroup, Select, Tooltip } from '../src'
+import { Button, Dropdown, Pagination, RadioGroup, Select, Table, Tooltip } from '../src'
 
 describe('keyboard use and repeated component instances', () => {
+  it('sorts with Enter and Space, exposing only the active direction without submitting', async () => {
+    const user = userEvent.setup()
+    const submit = vi.fn((event) => event.preventDefault())
+    const columns = [
+      { key: 'name', header: 'Name', sortable: true },
+      { key: 'status', header: 'Status' },
+      { key: 'role', header: 'Role', sortable: true },
+    ]
+    function Sortable() {
+      const [sort, setSort] = React.useState<{ sortKey: string; sortDir: 'asc' | 'desc' }>()
+      return (
+        <form onSubmit={submit}>
+          <Table columns={columns} data={[]} {...sort}
+            onSort={(sortKey, sortDir) => setSort({ sortKey, sortDir })} />
+        </form>
+      )
+    }
+    const { container, rerender } = render(<Sortable />)
+    const name = screen.getByRole('button', { name: 'Name' })
+    const header = screen.getByRole('columnheader', { name: 'Name' })
+    expect(container.querySelector('[aria-sort]')).toBeNull()
+    await user.tab()
+    expect(name).toHaveFocus()
+    await user.keyboard('{Enter}')
+    expect(header).toHaveAttribute('aria-sort', 'ascending')
+    await user.keyboard(' ')
+    expect(header).toHaveAttribute('aria-sort', 'descending')
+    await user.tab()
+    const role = screen.getByRole('button', { name: 'Role' })
+    expect(role).toHaveFocus()
+    await user.click(role)
+    expect(header).not.toHaveAttribute('aria-sort')
+    expect(screen.getByRole('columnheader', { name: 'Role' })).toHaveAttribute('aria-sort', 'ascending')
+    expect(submit).not.toHaveBeenCalled()
+    rerender(<Table columns={columns} data={[]} />)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
   it('changes pages without submitting an enclosing form', async () => {
     const user = userEvent.setup()
     const submit = vi.fn((event) => event.preventDefault())

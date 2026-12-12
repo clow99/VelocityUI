@@ -60,6 +60,9 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+      velocityui-published:
+        specifier: npm:@velocityuikit/velocityui@0.1.19
+        version: '@velocityuikit/velocityui@0.1.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)'
 
   packages/velocityui:
     dependencies:
@@ -937,6 +940,12 @@ packages:
 
   '@ungap/structured-clone@1.4.0':
     resolution: {integrity: sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ==}
+
+  '@velocityuikit/velocityui@0.1.19':
+    resolution: {integrity: sha512-/nGthAJhILQzi1mM7FSUn2wnINwBdL6sm/CMHpJMJ+MCsa1CJp6X16wxMqUkTJUwCKT46sAJpJcED6FgDJedOA==}
+    peerDependencies:
+      react: '>=18.0.0'
+      react-dom: '>=18.0.0'
 
   '@vitejs/plugin-react@5.2.0':
     resolution: {integrity: sha512-YmKkfhOAi3wsB1PhJq5Scj3GXMn3WvtQ/JC0xoopuHoXSdmtdStOpFrYaT1kie2YgFBcIe64ROzMYRjCrYOdYw==}
@@ -2545,6 +2554,11 @@ snapshots:
   '@types/unist@3.0.3': {}
 
   '@ungap/structured-clone@1.4.0': {}
+
+  '@velocityuikit/velocityui@0.1.19(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
+    dependencies:
+      react: 18.3.1
+      react-dom: 18.3.1(react@18.3.1)
 
   '@vitejs/plugin-react@5.2.0(supports-color@8.1.1)(vite@7.3.6(@types/node@20.19.43)(jiti@1.21.7))':
     dependencies:

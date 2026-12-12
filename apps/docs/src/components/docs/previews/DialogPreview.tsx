@@ -2,35 +2,23 @@
 
 import { useState } from 'react'
 import { Button, Dialog } from '@velocityuikit/velocityui'
+import type { playgroundProps } from '@/lib/playgrounds'
 
-export function DialogPreview() {
+export function DialogPreview(props: ReturnType<typeof playgroundProps>['dialog']) {
   const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
 
   return (
-    <div className="flex flex-col items-center gap-4">
+    <>
       <Button onClick={() => setOpen(true)}>Open dialog</Button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Confirm deletion"
-        description="This action cannot be undone."
-      >
-        <Dialog.Body>
-          <p className="text-sm" style={{ color: 'var(--vui-text-muted)' }}>
-            Are you sure you want to permanently delete this item? All associated data will be
-            removed from our servers.
-          </p>
-        </Dialog.Body>
+      <Dialog open={open} onClose={close} {...props}>
+        <Dialog.Body>Delete this project and its files?</Dialog.Body>
         <Dialog.Footer>
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button variant="danger" onClick={() => setOpen(false)}>
-            Delete
-          </Button>
+          <Button variant="ghost" onClick={close}>Cancel</Button>
+          <Button variant="danger" onClick={close}>Delete</Button>
         </Dialog.Footer>
       </Dialog>
-    </div>
+    </>
   )
 }
 

@@ -79,10 +79,11 @@ export function Table<T = Record<string, unknown>>({
         <thead>
           <tr>
             {columns.map((col) => {
-              const isActive = sortKey === col.key
+              const canSort = col.sortable && onSort
+              const isActive = sortKey === col.key && sortDir !== undefined
               const thClasses = [
                 styles.th,
-                col.sortable ? styles.sortable : '',
+                canSort ? styles.sortable : '',
                 isActive ? styles.sortActive : '',
               ]
                 .filter(Boolean)
@@ -91,20 +92,12 @@ export function Table<T = Record<string, unknown>>({
                 <th
                   key={col.key}
                   className={thClasses}
-                  onClick={() => handleHeaderClick(col)}
-                  aria-sort={
-                    isActive
-                      ? sortDir === 'asc'
-                        ? 'ascending'
-                        : 'descending'
-                      : col.sortable
-                      ? 'none'
-                      : undefined
-                  }
+                  scope="col"
+                  aria-sort={isActive ? (sortDir === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
-                  <span className={styles.thContent}>
-                    {col.header}
-                    {col.sortable && (
+                  {canSort ? (
+                    <button type="button" className={styles.sortButton} onClick={() => handleHeaderClick(col)}>
+                      {col.header}
                       <span className={styles.sortIcon}>
                         {isActive ? (
                           sortDir === 'asc' ? <SortAscIcon /> : <SortDescIcon />
@@ -112,8 +105,8 @@ export function Table<T = Record<string, unknown>>({
                           <SortNeutralIcon />
                         )}
                       </span>
-                    )}
-                  </span>
+                    </button>
+                  ) : col.header}
                 </th>
               )
             })}

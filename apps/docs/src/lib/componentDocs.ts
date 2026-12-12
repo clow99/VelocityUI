@@ -6,10 +6,15 @@ export interface ComponentExample {
   code: string
 }
 
+export function exampleSource(code: string) {
+  return "'use client'\n\n" + code
+}
+
 export interface ComponentDoc {
   name: string
   slug: string
   description: string
+  previewNote?: string
   importLine: string
   props: PropRow[]
   examples: ComponentExample[]
@@ -20,12 +25,12 @@ export const componentDocs: Record<string, ComponentDoc> = {
     name: 'Button',
     slug: 'button',
     description:
-      'Six visual treatments, compact icon buttons, and clear loading and pressed states. Built for everyday actions and the moments that matter.',
+      'Five button styles with optional icons, loading feedback and disabled states.',
     importLine: "import { Button } from '@velocityuikit/velocityui'",
     props: [
       {
         name: 'variant',
-        type: "'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'soft'",
+        type: "'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'",
         default: "'primary'",
         description: 'Visual style of the button.',
       },
@@ -45,7 +50,7 @@ export const componentDocs: Record<string, ComponentDoc> = {
         name: 'loading',
         type: 'boolean',
         default: 'false',
-        description: 'Shows a spinner and disables interaction. Text labels stay visible; icon-only content is replaced.',
+        description: 'Shows a spinner and disables interaction while the action is pending.',
       },
       {
         name: 'fullWidth',
@@ -53,7 +58,6 @@ export const componentDocs: Record<string, ComponentDoc> = {
         default: 'false',
         description: 'Makes the button fill its container width.',
       },
-      { name: 'iconOnly', type: 'boolean', default: 'false', description: 'Equal width and height for icon actions. Supply an aria-label to name the button.' },
       {
         name: 'leftIcon',
         type: 'ReactNode',
@@ -78,8 +82,8 @@ export const componentDocs: Record<string, ComponentDoc> = {
 
 export default function Actions() {
   return <div style={{ display: 'flex', gap: 8 }}>
-    <Button type="button" variant="soft">Add to collection</Button>
-    <Button type="button" variant="outline" iconOnly aria-label="Add item">
+    <Button type="button" variant="secondary">Add to collection</Button>
+    <Button type="button" variant="outline" aria-label="Add item" style={{ width: 40, padding: 0 }}>
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </Button>
   </div>
@@ -87,7 +91,7 @@ export default function Actions() {
       },
       {
         title: 'Variants',
-        description: 'Six visual styles to match any context.',
+        description: 'Five styles for actions with different levels of emphasis.',
         code: `import { Button } from '@velocityuikit/velocityui'
 
 export default function Example() {
@@ -97,7 +101,6 @@ export default function Example() {
       <Button variant="secondary">Secondary</Button>
       <Button variant="outline">Outline</Button>
       <Button variant="ghost">Ghost</Button>
-      <Button variant="soft">Soft</Button>
       <Button variant="danger">Danger</Button>
     </div>
   )
@@ -160,6 +163,7 @@ export default function Example() {
   input: {
     name: 'Input',
     slug: 'input',
+    previewNote: 'The project form previews attached prefixes and suffixes with leadingAddon and trailingAddon.',
     description:
       'Text input with label, hint text, error message, icon slots, and built-in search-icon helpers.',
     importLine: "import { Input } from '@velocityuikit/velocityui'",
@@ -195,8 +199,6 @@ export default function Example() {
         type: 'ReactNode',
         description: 'Icon rendered inside the input on the right.',
       },
-      { name: 'leadingAddon', type: 'ReactNode', description: 'Attached prefix outside the editable field, such as https:// or a currency symbol. Included in the accessible description.' },
-      { name: 'trailingAddon', type: 'ReactNode', description: 'Attached suffix such as units or a domain ending. Add-ons are not part of the submitted input value.' },
       {
         name: 'search',
         type: 'boolean',
@@ -241,14 +243,14 @@ export default function Example() {
     ],
     examples: [
       {
-        title: 'Prefixes and units',
-        description: 'Add-ons frame the editable value and stay out of form submission. Icon slots, sizes, error states, and forwarded input refs still work.',
+        title: 'Domains and units',
+        description: 'Put the domain in the hint and the currency in the label to keep submitted values clean.',
         code: `import { Input } from '@velocityuikit/velocityui'
 
 export default function ProjectFields() {
   return <div style={{ display: 'grid', gap: 20 }}>
-    <Input label="Website" name="slug" leadingAddon="https://" trailingAddon=".design" defaultValue="monday-studio" />
-    <Input label="Budget" name="budget" leadingAddon="$" trailingAddon="USD" inputMode="decimal" />
+    <Input label="Site name" name="slug" hint="Your address will end in .design" defaultValue="monday-studio" />
+    <Input label="Budget (USD)" name="budget" inputMode="decimal" leftIcon="$" />
   </div>
 }`,
       },
@@ -413,10 +415,10 @@ export default function Example() {
     name: 'Badge',
     slug: 'badge',
     description:
-      'Compact signals for status, metadata, and membership. Six semantic colors with soft, outline, and solid treatments, icon slots, and status dots.',
+      'Compact labels for status and membership with six color variants, icons and status dots.',
+    previewNote: 'The appearance prop for soft, outline and solid badges is in development.',
     importLine: "import { Badge } from '@velocityuikit/velocityui'",
     props: [
-      { name: 'appearance', type: "'soft' | 'outline' | 'solid'", description: 'Controls emphasis independently from semantic color. Omit to preserve the variant’s original treatment.' },
       {
         name: 'variant',
         type: "'default' | 'info' | 'success' | 'warning' | 'danger' | 'primary'",
@@ -454,9 +456,9 @@ export default function Example() {
 
 export default function Status() {
   return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-    <Badge variant="success" appearance="soft" dot>Healthy</Badge>
-    <Badge variant="info" appearance="outline">Preview</Badge>
-    <Badge variant="primary" appearance="solid">Pro</Badge>
+    <Badge variant="success" dot>Healthy</Badge>
+    <Badge variant="info" size="sm">Preview</Badge>
+    <Badge variant="primary" size="lg">Pro</Badge>
   </div>
 }`,
       },
@@ -829,12 +831,13 @@ export default function Example() {
     name: 'Select',
     slug: 'select',
     description:
-      'A custom select with native form values, keyboard navigation, and optional icons and descriptions. Give people the context to choose confidently.',
+      'A select field with keyboard navigation, native form values and optional validation feedback.',
+    previewNote: 'The custom menu with option icons and descriptions is in development.',
     importLine: "import { Select } from '@velocityuikit/velocityui'",
     props: [
       { name: 'label', type: 'string', description: 'Label rendered above the select.' },
       { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Controls height and font size.' },
-      { name: 'options', type: 'SelectOption[]', description: 'Array of { value, label, description?, icon?, disabled? }. Icon content is decorative; labels remain plain strings for native form compatibility.' },
+      { name: 'options', type: 'SelectOption[]', description: 'Array of { value, label, disabled? }. Use plain strings for labels.' },
       { name: 'placeholder', type: 'string', description: 'Renders a disabled first option used as a prompt.' },
       { name: 'error', type: 'string', description: 'Error message below the field. Sets aria-invalid.' },
       { name: 'hint', type: 'string', description: 'Helper text shown when there is no error.' },
@@ -885,11 +888,11 @@ export default function Example() {
   checkbox: {
     name: 'Checkbox',
     slug: 'checkbox',
+    previewNote: 'The clickable card variant is in development.',
     description:
       'Checkbox with label, description text, error state, and three sizes.',
     importLine: "import { Checkbox } from '@velocityuikit/velocityui'",
     props: [
-      { name: 'variant', type: "'default' | 'card'", default: "'default'", description: 'Use card for a full clickable selection surface with a checked outline. Works with native checked/defaultChecked and form behavior.' },
       { name: 'label', type: 'string', description: 'Label text rendered beside the checkbox.' },
       { name: 'description', type: 'string', description: 'Helper text rendered below the label.' },
       { name: 'error', type: 'string', description: 'Error message rendered below. Sets aria-invalid.' },
@@ -942,13 +945,13 @@ export default function Example() {
     name: 'RadioGroup',
     slug: 'radiogroup',
     description:
-      'Clear choices, from simple radio lists to full selectable cards with icons, descriptions, and pricing. Native keyboard and form behavior included.',
+      'A group of native radio buttons with labels, descriptions and keyboard navigation.',
+    previewNote: 'The cards variant and option fields icon and meta are in development.',
     importLine: "import { RadioGroup } from '@velocityuikit/velocityui'",
     props: [
       { name: 'name', type: 'string', description: 'Shared name attribute for the radio inputs.' },
       { name: 'label', type: 'string', description: 'Group label rendered as a <legend>.' },
-      { name: 'options', type: 'RadioOption[]', description: 'Array of { value, label, description?, icon?, meta?, disabled? }. Icons and metadata should be non-interactive content.' },
-      { name: 'variant', type: "'default' | 'cards'", default: "'default'", description: 'Render simple radio options or selectable cards with a full clickable surface.' },
+      { name: 'options', type: 'RadioOption[]', description: 'Array of { value, label, description?, disabled? }.' },
       { name: 'value', type: 'string', description: 'Controlled selected value.' },
       { name: 'defaultValue', type: 'string', description: 'Uncontrolled default selected value.' },
       { name: 'onChange', type: '(value: string) => void', description: 'Callback fired when selection changes.' },
@@ -958,19 +961,18 @@ export default function Example() {
     ],
     examples: [
       {
-        title: 'Selectable cards',
-        description: 'The whole card selects the native radio. Arrow keys and form submission continue to work without extra handlers.',
+        title: 'Plan selection',
+        description: 'Use the description to explain pricing for each option.',
         code: `import { RadioGroup } from '@velocityuikit/velocityui'
 
 export default function Plans() {
   return <RadioGroup
     name="plan"
     label="Choose your workspace"
-    variant="cards"
     defaultValue="team"
     options={[
-      { value: 'personal', label: 'Personal', description: 'For side projects', meta: 'Free' },
-      { value: 'team', label: 'Team', description: 'Build together', meta: '$12 / month' },
+      { value: 'personal', label: 'Personal', description: 'Free for side projects' },
+      { value: 'team', label: 'Team', description: '$12 per month for teams' },
     ]}
   />
 }`,
@@ -1544,7 +1546,8 @@ export default function Example() {
     name: 'Avatar',
     slug: 'avatar',
     description:
-      'Distinct identities with softly colored initials, images, presence indicators, and optional rings. Compose overlapping teams with Avatar.Group and an accessible overflow count.',
+      'Show a profile photo or initials with optional presence indicators.',
+    previewNote: 'Avatar.Group, tone, ring and the busy status are in development.',
     importLine: "import { Avatar } from '@velocityuikit/velocityui'",
     props: [
       { name: 'src', type: 'string', description: 'URL of the avatar image.' },
@@ -1552,26 +1555,23 @@ export default function Example() {
       { name: 'name', type: 'string', description: 'Full name used to generate initials when no image is available.' },
       { name: 'size', type: "'xs' | 'sm' | 'md' | 'lg' | 'xl'", default: "'md'", description: 'Controls the overall dimensions of the avatar.' },
       { name: 'shape', type: "'circle' | 'square'", default: "'circle'", description: 'Border radius shape.' },
-      { name: 'status', type: "'online' | 'away' | 'busy' | 'offline'", description: 'Shows a presence indicator and includes the status in the accessible name.' },
-      { name: 'tone', type: "'auto' | 'neutral' | 'blue' | 'violet' | 'rose' | 'amber' | 'emerald'", default: "'auto'", description: 'Initials color treatment. Auto chooses a stable color from the name.' },
-      { name: 'ring', type: 'boolean', default: 'false', description: 'Adds a separated accent ring around the avatar.' },
+      { name: 'status', type: "'online' | 'away' | 'offline'", description: 'Shows a presence indicator.' },
       { name: 'statusAnimation', type: "'none' | 'pulse'", default: "'none'", description: 'Adds a pulsing live-status ring when a status indicator is shown.' },
     ],
     examples: [
       {
         title: 'Teams and overflow',
-        description: 'Avatar.Group accepts Avatar children, a shared size (md by default), and max visible members (5 by default). Hidden names remain available in the overflow label. Use --vui-avatar-ring to match the surrounding surface.',
+        description: 'Group the first three contributors and name the remaining members in the overflow count.',
         code: `import { Avatar } from '@velocityuikit/velocityui'
 
 export default function Team() {
   return (
-    <Avatar.Group max={3} size="md" aria-label="Project contributors">
-      <Avatar name="Maya Chen" tone="violet" />
-      <Avatar name="Alex Morgan" tone="blue" />
-      <Avatar name="Sam Rivera" tone="emerald" />
-      <Avatar name="Jamie Parker" />
-      <Avatar name="Taylor Kim" />
-    </Avatar.Group>
+    <div role="group" aria-label="Project contributors" style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+      <Avatar name="Maya Chen" />
+      <Avatar name="Alex Morgan" />
+      <Avatar name="Sam Rivera" />
+      <span role="img" aria-label="Also Jamie Parker and Taylor Kim">+2</span>
+    </div>
   )
 }`,
       },
@@ -2132,8 +2132,8 @@ const data = [
 ]
 
 export default function Example() {
-  const [sortKey, setSortKey] = useState('')
-  const [sortDir, setSortDir] = useState('asc')
+  const [sortKey, setSortKey] = useState<'name' | 'role' | ''>('')
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
 
   const sorted = [...data].sort((a, b) => {
     if (!sortKey) return 0
@@ -2151,7 +2151,11 @@ export default function Example() {
       data={sorted}
       sortKey={sortKey}
       sortDir={sortDir}
-      onSort={(key, dir) => { setSortKey(key); setSortDir(dir) }}
+      onSort={(key, dir) => {
+        if (key !== 'name' && key !== 'role') return
+        setSortKey(key)
+        setSortDir(dir)
+      }}
     />
   )
 }`,
@@ -2597,4 +2601,9 @@ export default function Example() {
     ],
   },
 }
+
+// Pass only the searchable text through the client boundary, never the code blocks.
+export const componentDescriptions = Object.fromEntries(
+  Object.values(componentDocs).map(({ slug, description }) => [slug, description]),
+)
 

@@ -431,67 +431,7 @@ kbd {
 .doc-resource-links a:hover {
   color: var(--vui-primary);
 }
-.button-playground {
-  width: 100%;
-  border: 1px solid var(--vui-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-.playground-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  padding: 16px;
-  background: var(--vui-surface-muted);
-  border-bottom: 1px solid var(--vui-border);
-}
-.playground-controls label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12px;
-  color: var(--vui-text-subtle);
-}
-.playground-controls select {
-  border: 1px solid var(--vui-border);
-  border-radius: 5px;
-  background: var(--vui-surface);
-  color: var(--vui-text);
-  padding: 6px;
-  max-width: 110px;
-}
-.playground-check input {
-  accent-color: var(--vui-primary);
-  width: 15px;
-  height: 15px;
-}
-.playground-reset {
-  margin-left: auto;
-  color: var(--vui-text-subtle);
-  font-size: 12px;
-  text-decoration: underline;
-}
-.playground-stage {
-  min-height: 210px;
-  padding: 32px;
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  align-items: center;
-  justify-content: center;
-  background: var(--vui-surface);
-  background-image: radial-gradient(var(--vui-border) 1px, transparent 1px);
-  background-size: 18px 18px;
-}
-.playground-stage > span {
-  font-size: 12px;
-  color: var(--vui-text-subtle);
-}
-.button-playground .code-panel {
-  border-radius: 0;
-  border: none;
-}
+
 @media (max-width: 440px) {
   .hero-actions {
     flex-direction: column;
@@ -614,18 +554,7 @@ kbd {
   background: transparent;
   border-bottom-color: transparent;
 }
-.playground-stage {
-  background: var(--vui-surface);
-  background-image: none;
-}
-.button-playground {
-  border-color: var(--vui-border);
-  border-radius: 14px;
-  box-shadow: var(--vui-shadow-sm);
-}
-.playground-controls {
-  background: var(--vui-surface);
-}
+
 .demo-stage {
   background: var(--vui-surface-muted);
 }

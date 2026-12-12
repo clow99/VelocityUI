@@ -7,6 +7,9 @@ const paths = {
   copy: 'M9 9h11v11H9zM5 15H3V3h12v2',
   search: 'm21 21-5-5M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
   grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list: 'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+  reset: 'M3 4v6h6M3.5 10A9 9 0 1 1 4 16',
+  upload: 'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
   code: 'm8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18',
   layers: 'm12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5',
   palette:

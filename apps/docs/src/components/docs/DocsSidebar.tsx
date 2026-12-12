@@ -9,10 +9,11 @@ import {
   pageExamples,
 } from '@/lib/navigation'
 import { Icon } from '@/components/Icon'
+import { searchEntries } from '@/lib/search'
 export { componentCategories, docsComponents, pageExamples } from '@/lib/navigation'
 export type { ComponentEntry, ComponentCategory } from '@/lib/navigation'
 
-export function DocsSidebar() {
+export function DocsSidebar({ descriptions }: { descriptions: Record<string, string> }) {
   const pathname = usePathname()
   const [query, setQuery] = useState('')
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -30,11 +31,12 @@ export function DocsSidebar() {
       ),
     )
   }, [pathname])
-  const matches = (name: string) => name.toLowerCase().includes(query.trim().toLowerCase())
-  const categories = componentCategories
-    .map((c) => ({ ...c, items: c.items.filter((i) => matches(i.name) || matches(c.label)) }))
-    .filter((c) => c.items.length)
-  const starters = gettingStartedItems.filter((i) => matches(i.name))
+  const matches = searchEntries(docsComponents, query, descriptions)
+  const categories = Array.from(new Set(matches.map(item => item.group)), label => ({
+    label, items: matches.filter(item => item.group === label),
+  }))
+  const starters = searchEntries(gettingStartedItems, query)
+  const showResources = searchEntries([{ name: 'AI agent guide', slug: 'ai-guide' }], query).length > 0
   const navLink = (slug: string, name: string) => (
     <Link
       key={slug}
@@ -118,7 +120,7 @@ export function DocsSidebar() {
               </div>
             )
           })}
-          {(matches('AI agent guide') || !query) && (
+          {showResources && (
             <div className="sidebar-group">
               <p className="sidebar-label">Resources</p>
               {navLink('ai-guide', 'AI agent guide')}
@@ -128,7 +130,7 @@ export function DocsSidebar() {
               </Link>
             </div>
           )}
-          {!categories.length && !starters.length && !matches('AI agent guide') && (
+          {!categories.length && !starters.length && !showResources && (
             <div className="search-empty" role="status">
               No results for “{query}”.<button onClick={() => setQuery('')}>Clear search</button>
             </div>

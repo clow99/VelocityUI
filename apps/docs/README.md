@@ -73,6 +73,38 @@ pnpm --filter @velocityuikit/velocityui build
 2. Update the matching preview component in `src/components/docs/previews/` if needed.
 3. Verify the component route at `/docs/<component-slug>`.
 
+## Regression checks
+
+Use Node 24 and install the workspace dependencies. Build the library first so its declarations and both JavaScript entry points are current.
+
+```bash
+pnpm --filter @velocityuikit/velocityui build
+pnpm --filter @velocityuikit/velocityui test:run
+pnpm --filter docs test:snippets
+pnpm --filter docs test:consumer
+```
+
+The docs build also runs `test:snippets`. It type-checks each copyable component example and every combination of playground settings against the workspace and the exact npm version installed as `velocityui-published`. The consumer check builds a separate Next.js page in `apps/docs/.next/consumer-check` with the published package, the guide's server layout and client provider, six examples and all five default playground snippets. Run it separately from `next build`, which writes to the same output directory.
+
+When changing the supported release, update the npm alias, `src/lib/release.ts` and the downloadable guide together. Label workspace-only APIs as development previews and keep them out of copyable code.
+
+For the browser checks, build the docs and start a loopback preview in one terminal.
+
+```bash
+pnpm --filter docs build
+pnpm --filter docs start --hostname 127.0.0.1 --port 3747
+```
+
+Run the following from the workspace root in a second terminal. Use a separate session since the checks exercise the demo downloads, viewport sizes, theme and density settings.
+
+```bash
+npx --yes --package @playwright/cli playwright-cli -s=velocity-check open http://127.0.0.1:3747/docs
+npx --yes --package @playwright/cli playwright-cli -s=velocity-check run-code --filename apps/docs/scripts/check-public-site.js
+npx --yes --package @playwright/cli playwright-cli -s=velocity-check close
+```
+
+The browser check follows catalog and gallery links, compares search results and tests grid and list navigation. It exercises the five playgrounds and captures their clipboard writes inside the test page. It also checks keyboard sorting, phone layouts, trend contrast and report downloads across tabs and date ranges.
+
 ## Logo and App Icons
 
 `public/logo.svg` is the shared artwork for the header, footer, and SVG favicon: a vector refinement of the original purple-and-cyan folded mark preserved in `public/new_logo.png`. Keep the wordmark as live text so it inherits the selected theme and stays accessible.

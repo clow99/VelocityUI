@@ -1,13 +1,26 @@
-'use client'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { examples as allPages } from '@/lib/examples'
 import { Icon } from '@/components/Icon'
 import { ExampleSwitcher } from './ExampleSwitcher'
-export function ExamplesShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname()
-  if (pathname === '/examples') return <>{children}</>
-  const index = allPages.findIndex((p) => pathname === '/examples/' + p.slug)
+
+// The demos are client pages. Their server layouts can also supply static metadata.
+export function exampleRoute(slug: string) {
+  const index = allPages.findIndex(page => page.slug === slug)
+  const current = allPages[index]
+  if (!current) throw new Error(`Unknown example: ${slug}`)
+
+  return {
+    metadata: {
+      title: `${current.name} · ${current.category} example — VelocityUI`,
+      description: current.description,
+    },
+    Layout({ children }: { children: React.ReactNode }) {
+      return <ExamplesShell index={index}>{children}</ExamplesShell>
+    },
+  }
+}
+
+function ExamplesShell({ index, children }: { index: number; children: React.ReactNode }) {
   const prev = allPages[index - 1]
   const next = allPages[index + 1]
   return (
@@ -21,7 +34,7 @@ export function ExamplesShell({ children }: { children: React.ReactNode }) {
           />
           All examples
         </Link>
-        {allPages[index] && <ExampleSwitcher current={allPages[index]} />}
+        <ExampleSwitcher current={allPages[index]} />
         <span className="example-demo-label">
           <span className="status-dot" />
           Interactive demo

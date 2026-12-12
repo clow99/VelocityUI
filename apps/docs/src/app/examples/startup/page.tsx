@@ -1,6 +1,8 @@
 'use client'
 
 import { Badge, Button, Card, Divider, Title } from '@velocityuikit/velocityui'
+import { packageSpec } from '@/lib/release'
+import Link from 'next/link'
 import { useState } from 'react'
 
 // Fictional metrics — replace with real data in production
@@ -16,7 +18,7 @@ const steps = [
     step: '01',
     title: 'Install the package',
     description: 'Add VelocityUI to your project with a single npm command. No complex setup required.',
-    code: 'npm install @velocityuikit/velocityui',
+    code: `npm install ${packageSpec}`,
   },
   {
     step: '02',
@@ -94,16 +96,17 @@ export default function StartupExamplePage() {
             You&apos;re on the list! We&apos;ll be in touch.
           </div>
         ) : (
-          <form onSubmit={handleWaitlist} className="flex w-full max-w-sm gap-2">
+          <form onSubmit={handleWaitlist} className="flex w-full max-w-sm flex-col gap-2 sm:flex-row">
             <input
               type="email"
+              aria-label="Waitlist email"
               placeholder="your@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="flex-1 rounded-lg border border-vui-border bg-vui-surface px-4 py-2 text-sm text-vui-text placeholder:text-vui-text-subtle focus:outline-none focus:ring-2 focus:ring-vui-primary"
+              className="min-w-0 flex-1 rounded-lg border border-vui-border bg-vui-surface px-4 py-2 text-sm text-vui-text placeholder:text-vui-text-subtle focus:outline-none focus:ring-2 focus:ring-vui-primary"
             />
-            <Button type="submit" loading={submitting}>
+            <Button className="shrink-0" type="submit" loading={submitting}>
               {submitting ? 'Joining...' : 'Join waitlist'}
             </Button>
           </form>
@@ -188,9 +191,9 @@ export default function StartupExamplePage() {
         <p className="max-w-lg text-vui-text-muted">
           Install VelocityUI and start building accessible UIs immediately.
         </p>
-        <div className="flex gap-3">
-          <Button size="lg">Get started</Button>
-          <Button size="lg" variant="outline">View docs</Button>
+        <div className="flex flex-wrap justify-center gap-3">
+          <Link className="button-link" href="/docs/installation">Get started</Link>
+          <Link className="button-link secondary" href="/docs">View docs</Link>
         </div>
       </section>
     </div>

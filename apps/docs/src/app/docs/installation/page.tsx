@@ -1,5 +1,6 @@
 import { CodeBlock } from '@/components/docs/CodeBlock'
 import { PackageManagerTabs } from '@/components/docs/PackageManagerTabs'
+import { docsVersion, packageSpec } from '@/lib/release'
 import Link from 'next/link'
 
 export const metadata = {
@@ -33,7 +34,7 @@ export default function InstallationPage() {
       <div className="mb-8">
         <h1 className="text-4xl font-extrabold tracking-tight text-vui-text">Installation</h1>
         <p className="mt-3 text-lg text-vui-text-subtle leading-relaxed">
-          Add VelocityUI to your project in minutes. Supports npm, yarn, pnpm, and bun.
+          These examples use VelocityUI {docsVersion}. Choose npm, pnpm, yarn or bun.
         </p>
       </div>
 
@@ -108,7 +109,7 @@ export default function InstallationPage() {
           </div>
           <p className="mb-3 text-sm text-vui-text-subtle">
             Import components directly from the package. No Tailwind configuration is needed.
-            Toast notifications require ToastProvider; other components need no library provider.
+            Only toast notifications require a provider. Wrap those components in ToastProvider.
           </p>
           <CodeBlock
             language="tsx"
@@ -139,13 +140,12 @@ export default function App() {
         <div className="mb-8">
           <h3 className="mb-3 text-base font-semibold text-vui-text">Next.js (App Router)</h3>
           <p className="mb-3 text-sm text-vui-text-subtle">
-            Import the stylesheet in your root layout. The package declares a client boundary.
-            Add{' '}
+            Import the stylesheet in your server layout. With version {docsVersion}, put{' '}
             <code className="rounded bg-vui-surface-muted px-1.5 py-0.5 font-mono text-xs text-vui-primary">
               &apos;use client&apos;
             </code>{' '}
-            to your own component when using event handlers, state, or compound APIs such as
-            Card.Body and Dialog.Footer. Keep your root layout a Server Component.
+            before the imports in the component that brings VelocityUI into your React tree.
+            Render that component from your server page or layout.
           </p>
           <CodeBlock
             language="tsx"
@@ -234,7 +234,7 @@ export const links: LinksFunction = () => [
           code={`<!-- CSS -->
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@velocityuikit/velocityui@0.1.19/dist/style.css"
+  href="https://cdn.jsdelivr.net/npm/${packageSpec}/dist/style.css"
 />`}
         />
       </section>

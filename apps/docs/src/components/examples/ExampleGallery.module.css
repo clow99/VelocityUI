@@ -450,24 +450,10 @@
   .hero p {
     font-size: 14px;
   }
-  .sectionHeading {
-    align-items: flex-start;
-  }
-  .sectionHeading > span {
-    display: none;
-  }
-  .featuredGrid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-  .featuredCard .art img {
-    height: auto;
-  }
-  .featuredCard .art {
-    padding: 18px 18px 0;
-  }
+  /* Both featured pages already appear in the searchable collection. */
+  .featured { display: none; }
   .library {
-    padding-top: 44px;
+    padding-top: 0;
   }
   .libraryHeading {
     flex-direction: column;

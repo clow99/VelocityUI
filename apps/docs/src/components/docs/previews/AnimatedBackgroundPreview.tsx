@@ -7,12 +7,12 @@ export function AnimatedBackgroundPreview() {
     <AnimatedBackground
       background={<GradientOrbs variant="hero" />}
       className="w-full overflow-hidden rounded-[1.75rem] border border-vui-border bg-vui-surface"
-      contentClassName="p-6"
+      contentClassName="p-3 sm:p-6"
       intensity="medium"
       speed="medium"
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge variant="info">Ambient container</Badge>
           <span className="text-xs text-vui-text-subtle">Composes any decorative preset</span>
         </div>
@@ -22,7 +22,7 @@ export function AnimatedBackgroundPreview() {
             <p className="mt-2 text-sm text-vui-text-muted">
               Use the wrapper to keep content readable while decorative layers animate underneath.
             </p>
-            <div className="mt-4 flex gap-3">
+            <div className="mt-4 flex flex-wrap gap-3">
               <Button size="sm">Primary action</Button>
               <Button size="sm" variant="ghost">
                 Secondary

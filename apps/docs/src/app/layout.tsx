@@ -6,6 +6,7 @@ import './refresh.css'
 import './workspace.css'
 import './component-studies.css'
 import { Navbar } from '@/components/Navbar'
+import { componentDescriptions } from '@/lib/componentDocs'
 import { ThemeProvider } from '@/components/ThemeContext'
 import { Footer } from '@/components/Footer'
 
@@ -63,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <ThemeProvider>
-          <Navbar />
+          <Navbar descriptions={componentDescriptions} />
           {children}
           <Footer />
         </ThemeProvider>

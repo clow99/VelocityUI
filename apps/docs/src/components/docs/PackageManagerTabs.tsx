@@ -1,10 +1,11 @@
 'use client'
 import { useState } from 'react'
 import { CopyButton } from '@/components/CopyButton'
+import { packageSpec } from '@/lib/release'
 const commands = { npm: 'npm install', pnpm: 'pnpm add', yarn: 'yarn add', bun: 'bun add' }
 export function PackageManagerTabs() {
   const [manager, setManager] = useState<keyof typeof commands>('npm')
-  const command = commands[manager] + ' @velocityuikit/velocityui'
+  const command = commands[manager] + ' ' + packageSpec
   return (
     <div className="code-panel install-panel">
       <div className="code-toolbar">

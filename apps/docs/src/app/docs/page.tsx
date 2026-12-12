@@ -1,5 +1,7 @@
 import { ComponentCatalog } from '@/components/ComponentCatalog'
-import { componentDocs } from '@/lib/componentDocs'
+import { componentDescriptions } from '@/lib/componentDocs'
+import { THEMES } from '@/lib/themes'
+import { docsComponents } from '@/lib/navigation'
 export const metadata = {
   title: 'Components — VelocityUI',
   description:
@@ -9,18 +11,10 @@ export default function ComponentsPage() {
   return (
     <article className="catalog-page">
       <div className="page-heading">
-        <span className="eyebrow">The component library</span>
-        <h1>Your building blocks.</h1>
-        <p>
-          From the first button to the finishing touch. Find the right piece for your next
-          interface.
-        </p>
+        <h1>Components</h1>
+        <p>Explore {docsComponents.length} React components in {THEMES.length} themes. Pick one to try it and copy the code.</p>
       </div>
-      <ComponentCatalog
-        descriptions={Object.fromEntries(
-          Object.entries(componentDocs).map(([slug, doc]) => [slug, doc.description]),
-        )}
-      />
+      <ComponentCatalog descriptions={componentDescriptions} />
     </article>
   )
 }

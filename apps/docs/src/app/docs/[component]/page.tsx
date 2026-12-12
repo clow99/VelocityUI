@@ -1,11 +1,15 @@
 import Link from 'next/link'
+import { Fragment } from 'react'
 import { Icon } from '@/components/Icon'
 import { docsComponents } from '@/lib/navigation'
 import { notFound } from 'next/navigation'
-import { componentDocs } from '@/lib/componentDocs'
+import { componentDocs, exampleSource } from '@/lib/componentDocs'
+import { docsVersion } from '@/lib/release'
 import { PropsTable } from '@/components/docs/PropsTable'
 import { CodeBlock } from '@/components/docs/CodeBlock'
-import { ButtonPlayground } from '@/components/docs/ButtonPlayground'
+import { ButtonRecipes } from '@/components/docs/ButtonPlayground'
+import { Playground } from '@/components/docs/Playground'
+import { isPlayground } from '@/lib/playgrounds'
 import { InputPreview } from '@/components/docs/previews/InputPreview'
 import { TitlePreview } from '@/components/docs/previews/TitlePreview'
 import { BadgePreview } from '@/components/docs/previews/BadgePreview'
@@ -17,7 +21,6 @@ import { CheckboxPreview } from '@/components/docs/previews/CheckboxPreview'
 import { RadioGroupPreview } from '@/components/docs/previews/RadioGroupPreview'
 import { SwitchPreview } from '@/components/docs/previews/SwitchPreview'
 import { AlertPreview } from '@/components/docs/previews/AlertPreview'
-import { DialogPreview } from '@/components/docs/previews/DialogPreview'
 import { TabsPreview } from '@/components/docs/previews/TabsPreview'
 import { AccordionPreview } from '@/components/docs/previews/AccordionPreview'
 import { TooltipPreview } from '@/components/docs/previews/TooltipPreview'
@@ -37,7 +40,6 @@ import { DropdownPreview } from '@/components/docs/previews/DropdownPreview'
 import { SliderPreview } from '@/components/docs/previews/SliderPreview'
 import { NumberInputPreview } from '@/components/docs/previews/NumberInputPreview'
 import { FileUploadPreview } from '@/components/docs/previews/FileUploadPreview'
-import { TablePreview } from '@/components/docs/previews/TablePreview'
 import { GradientOrbsPreview } from '@/components/docs/previews/GradientOrbsPreview'
 import { GridGlowPreview } from '@/components/docs/previews/GridGlowPreview'
 import { ChatBubblePreview } from '@/components/docs/previews/ChatBubblePreview'
@@ -53,7 +55,7 @@ import { ChatStatusPreview } from '@/components/docs/previews/ChatStatusPreview'
 import { ChatThreadPreview } from '@/components/docs/previews/ChatThreadPreview'
 
 const previewMap: Record<string, React.ComponentType> = {
-  button: ButtonPlayground,
+  button: ButtonRecipes,
   input: InputPreview,
   title: TitlePreview,
   badge: BadgePreview,
@@ -65,7 +67,6 @@ const previewMap: Record<string, React.ComponentType> = {
   radiogroup: RadioGroupPreview,
   switch: SwitchPreview,
   alert: AlertPreview,
-  dialog: DialogPreview,
   tabs: TabsPreview,
   accordion: AccordionPreview,
   tooltip: TooltipPreview,
@@ -85,7 +86,6 @@ const previewMap: Record<string, React.ComponentType> = {
   slider: SliderPreview,
   numberinput: NumberInputPreview,
   fileupload: FileUploadPreview,
-  table: TablePreview,
   gradientorbs: GradientOrbsPreview,
   gridglow: GridGlowPreview,
   chatbubble: ChatBubblePreview,
@@ -137,7 +137,11 @@ export default async function ComponentPage({
           <Icon name="chevron" size={12} />
           <span>{doc.name}</span>
         </nav>
-        <h1 className="text-4xl font-extrabold tracking-tight text-vui-text">{doc.name}</h1>
+        <h1 className="break-words text-4xl font-extrabold tracking-tight text-vui-text">
+          {doc.name.split(/(?<=[a-z])(?=[A-Z])/).map((part, index) => (
+            <Fragment key={index}>{index > 0 && <wbr />}{part}</Fragment>
+          ))}
+        </h1>
         <p className="mt-3 text-lg text-vui-text-subtle leading-relaxed">{doc.description}</p>
         <div className="doc-resource-links"><a href={`https://github.com/clow99/VelocityUI/tree/main/packages/velocityui/src/components/${doc.name}`} target="_blank" rel="noreferrer"><Icon name="code" size={15} />View source<Icon name="external" size={13} /></a><Link href="/docs/installation">Installation<Icon name="arrow" size={13} /></Link></div>
       </div>
@@ -150,17 +154,42 @@ export default async function ComponentPage({
         ))}
       </nav>
 
-      {Preview && (
+      {isPlayground(component) ? (
         <section id="preview" className="mb-10">
-          <h2 className="mb-3 text-lg font-semibold text-vui-text">Preview</h2>
+          <Playground key={component} kind={component} name={doc.name} />
+          {component === 'select' && (
+            <p className="mt-3 text-xs leading-relaxed text-vui-text-muted">
+              This preview shows the new menu. The same TSX uses a native select in npm {docsVersion}.
+            </p>
+          )}
+          {component === 'table' && (
+            <p className="mt-3 text-xs leading-relaxed text-vui-text-muted">
+              Try Enter or Space on a column heading. Keyboard sorting is a development preview.
+            </p>
+          )}
+          {Preview && (
+            <details className="preview-recipes">
+              <summary>{doc.previewNote ? 'Development preview' : 'More button examples'}</summary>
+              {doc.previewNote && <p>{doc.previewNote} The playground above uses the npm {docsVersion} API.</p>}
+              <Preview />
+            </details>
+          )}
+        </section>
+      ) : Preview && (
+        <section id="preview" className="mb-10">
           <div className="preview-panel">
             <div className="preview-toolbar">
-              <span>
+              <h2>
                 <span className="status-dot" />
-                Live preview
-              </span>
+                {doc.previewNote ? 'Development preview' : 'Live preview'}
+              </h2>
               <Link href="/docs/theming">Customize theme</Link>
             </div>
+            {doc.previewNote && (
+              <p className="mb-4 text-sm text-vui-text-muted">
+                {doc.previewNote} <a className="underline" href="#examples">Examples for npm {docsVersion}</a>
+              </p>
+            )}
             <Preview />
           </div>
         </section>
@@ -177,7 +206,7 @@ export default async function ComponentPage({
       </section>
 
       <section id="examples" className="mb-10">
-        <h2 className="mb-3 text-lg font-semibold text-vui-text">Examples</h2>
+        <h2 className="mb-3 text-lg font-semibold text-vui-text">Examples <span className="text-sm font-normal text-vui-text-muted">· npm {docsVersion}</span></h2>
         <div className="flex flex-col gap-8">
           {doc.examples.map((example) => (
             <div key={example.title}>
@@ -185,7 +214,7 @@ export default async function ComponentPage({
               {example.description && (
                 <p className="mb-3 text-sm text-vui-text-subtle">{example.description}</p>
               )}
-              <CodeBlock code={example.code} language="tsx" />
+              <CodeBlock code={exampleSource(example.code)} language="tsx" />
             </div>
           ))}
         </div>

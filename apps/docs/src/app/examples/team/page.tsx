@@ -82,13 +82,13 @@ export default function TeamExamplePage() {
       <Card.Body>
         <div className="flex flex-col divide-y divide-vui-border">
           {members.map((member) => (
-            <div key={member.id} className="flex items-center gap-4 py-4 first:pt-0 last:pb-0">
+            <div key={member.id} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 py-4 first:pt-0 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
               <Avatar name={member.name} size="md" status={member.status} />
-              <div className="flex-1 min-w-0">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-vui-text">{member.name}</p>
-                <p className="text-xs text-vui-text-muted truncate">{member.email}</p>
+                <p className="text-xs text-vui-text-muted break-words">{member.email}</p>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="col-start-2 flex flex-wrap items-center justify-between gap-3 sm:col-start-3">
                 <span className={`hidden text-xs sm:block ${statusColor[member.status]}`}>
                   {member.status.charAt(0).toUpperCase() + member.status.slice(1)}
                 </span>
@@ -99,6 +99,7 @@ export default function TeamExamplePage() {
                   <Button
                     size="sm"
                     variant="ghost"
+                    aria-label={`Remove ${member.name}`}
                     onClick={() => setRemoveId(member.id)}
                   >
                     Remove
@@ -135,17 +136,17 @@ export default function TeamExamplePage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
         <div>
           <Title as="h1" size="xl">Team</Title>
           <p className="mt-2 text-vui-text-muted">
             A team management page built with Avatar, Badge, Dialog, Select, Tabs, Divider, and Button.
           </p>
         </div>
-        <Button onClick={() => setInviteOpen(true)}>Invite member</Button>
+        <Button className="shrink-0" onClick={() => setInviteOpen(true)}>Invite member</Button>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-4">
         <Card variant="shadow" size="sm">
           <Card.Body>
             <p className="text-xs font-medium text-vui-text-muted">Total members</p>
@@ -155,7 +156,7 @@ export default function TeamExamplePage() {
         <Card variant="shadow" size="sm">
           <Card.Body>
             <p className="text-xs font-medium text-vui-text-muted">Online now</p>
-            <p className="mt-1 text-2xl font-bold text-green-600">
+            <p className="mt-1 text-2xl font-bold trend-gain">
               {members.filter((m) => m.status === 'online').length}
             </p>
           </Card.Body>

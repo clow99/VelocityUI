@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { componentCategories, gettingStartedItems, pageExamples } from '@/lib/navigation'
 import { Icon } from './Icon'
+import { searchEntries } from '@/lib/search'
 
 const entries = [
   ...gettingStartedItems.map((item) => ({
@@ -28,17 +29,7 @@ const entries = [
     })),
   ),
 ]
-const aliases: Record<string, string> = {
-  dialog: 'modal popup',
-  dropdown: 'menu actions',
-  switch: 'toggle',
-  installation: 'install npm pnpm yarn bun setup next vite react',
-  theming: 'theme color dark density customize',
-  input: 'text field email form',
-  toast: 'notification snackbar',
-}
-
-export function SiteSearch() {
+export function SiteSearch({ descriptions }: { descriptions: Record<string, string> }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const originalOverflow = useRef<string | null>(null)
@@ -47,17 +38,12 @@ export function SiteSearch() {
   const previousPathname = useRef(pathname)
   const router = useRouter()
   const results = useMemo(() => {
-    const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
-    if (!words.length)
+    if (!query.trim())
       return entries.filter((entry) =>
         ['installation', 'button', 'input', 'dialog', 'theming', 'dashboard'].includes(entry.slug),
       )
-    return entries.filter((entry) =>
-      words.every((word) =>
-        `${entry.name} ${entry.group} ${aliases[entry.slug] || ''}`.toLowerCase().includes(word),
-      ),
-    )
-  }, [query])
+    return searchEntries(entries, query, descriptions)
+  }, [query, descriptions])
 
   function openSearch() {
     setQuery('')
@@ -116,6 +102,11 @@ export function SiteSearch() {
           if (event.target === event.currentTarget) dialog.current?.close()
         }}
         onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            event.currentTarget.close()
+            return
+          }
           if (event.key === 'Tab') {
             const controls = Array.from(
               dialog.current?.querySelectorAll<HTMLElement>('input, button, a[href]') ?? [],
@@ -179,7 +170,7 @@ export function SiteSearch() {
           </div>
           <div className="search-results">
             <p className="eyebrow" role="status">
-              {query.trim() ? `${results.length} results` : 'Jump right in'}
+              {query.trim() ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'Jump right in'}
             </p>
             {results.length ? (
               <ul>
