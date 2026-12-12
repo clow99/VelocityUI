@@ -17,8 +17,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          github-server-url: https://git.cameronlow.com
-          token: ${{ secrets.TOKEN }}
+          persist-credentials: false
 
       - name: Detect velocityui changes
         id: changes
@@ -45,7 +44,17 @@ jobs:
         with:
           node-version: 20
 
+      - name: Prepare authenticated release checkout
+        if: ${{ steps.changes.outputs.velocityui_changed == 'true' }}
+        uses: actions/checkout@v4
+        with:
+          github-server-url: https://git.cameronlow.com
+          token: ${{ secrets.GITEATOKEN }}
+          ref: ${{ gitea.sha }}
+          path: release
+
       - name: Bump velocityui patch version
+        working-directory: release
         if: ${{ steps.changes.outputs.velocityui_changed == 'true' }}
         shell: bash
         run: |
@@ -63,4 +72,4 @@ jobs:
           fi
 
           git commit -m "chore(release): bump velocityui to v$NEW_VERSION [skip bump]"
-          git push
+          git push origin HEAD:refs/heads/main
