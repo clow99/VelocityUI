@@ -1,4 +1,4 @@
-FROM node:24-alpine AS builder
+FROM node:24.24.0-alpine AS builder
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
@@ -26,7 +26,7 @@ ENV NEXT_OUTPUT_STANDALONE=1
 RUN pnpm --filter @velocityuikit/velocityui build
 RUN pnpm --filter docs build
 
-FROM node:24-alpine AS runner
+FROM node:24.24.0-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
