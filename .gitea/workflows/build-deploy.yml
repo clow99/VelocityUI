@@ -1,41 +1,58 @@
-name: Build and Deploy VelocityUI
-
+name: Home production pilot
 on:
   push:
-    branches:
-      - main
-
+    branches: [ci/home-publisher-20261217]
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    env:
-      REGISTRY: 10.0.0.2:5000
-      IMAGE_NAME: velocityui-docs
+  home-images:
+    runs-on: home-velocity-check
+    container: node:22-bookworm
+    timeout-minutes: 40
+    outputs:
+      published: ${{ steps.home.outputs.published }}
+      app: ${{ steps.home.outputs.app }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Verify registry connectivity
-        run: curl --fail --silent --show-error --max-time 10 "http://${REGISTRY}/v2/"
-
-      - name: Build Docker image
+      - name: Build verified images on VM104
+        id: home
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME }}
+          NEXT_PUBLIC_ENABLE_LIVE_DATA: ${{ vars.NEXT_PUBLIC_ENABLE_LIVE_DATA }}
+          NEXT_PUBLIC_BETA: ${{ vars.NEXT_PUBLIC_BETA }}
         run: |
-          docker build \
-            --file Dockerfile \
-            --build-arg NEXT_PUBLIC_APP_URL="${{ vars.NEXT_PUBLIC_APP_URL }}" \
-            --build-arg NEXT_PUBLIC_APP_NAME="${{ vars.NEXT_PUBLIC_APP_NAME }}" \
-            --build-arg NEXT_PUBLIC_ENABLE_LIVE_DATA="${{ vars.NEXT_PUBLIC_ENABLE_LIVE_DATA }}" \
-            --build-arg NEXT_PUBLIC_BETA="${{ vars.NEXT_PUBLIC_BETA }}" \
-            --label "org.opencontainers.image.revision=${{ gitea.sha }}" \
-            --tag "${IMAGE_NAME}:${{ gitea.sha }}" \
-            .
-
-      - name: Tag Docker images
-        run: |
-          docker tag "${IMAGE_NAME}:${{ gitea.sha }}" "${REGISTRY}/${IMAGE_NAME}:${{ gitea.sha }}"
-          docker tag "${IMAGE_NAME}:${{ gitea.sha }}" "${REGISTRY}/${IMAGE_NAME}:latest"
-
-      - name: Push Docker images
-        run: |
-          docker push "${REGISTRY}/${IMAGE_NAME}:${{ gitea.sha }}"
-          docker push "${REGISTRY}/${IMAGE_NAME}:latest"
+          set -eu
+          # The scoped home controller fetches this exact revision from Gitea.
+          # This waiting container has no registry credentials or Docker socket.
+          test ! -S /var/run/docker.sock
+          node <<'PUBLIC'
+          const fs = require("node:fs");
+          const values = ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_APP_NAME", "NEXT_PUBLIC_ENABLE_LIVE_DATA", "NEXT_PUBLIC_BETA"].map(name => process.env[name] || "");
+          if (values.some(v => v.length > 512 || /[\n\r\0]/.test(v))) throw Error("Invalid public build option");
+          fs.writeFileSync("/tmp/home-public-input", values.join("\0") + "\0", {mode:0o600,flag:"wx"});
+          PUBLIC
+          i=0
+          until [ -f /tmp/home-result.json ]; do
+            i=$((i+1))
+            if [ "$i" -gt 455 ]; then echo 'Home builder timed out. Release held.' >&2; exit 1; fi
+            if [ $((i%24)) -eq 0 ]; then echo "Waiting for the verified home image ($((i*5))s)"; fi
+            sleep 5
+          done
+          node <<'NODE'
+          const fs = require("node:fs");
+          const result = JSON.parse(fs.readFileSync("/tmp/home-result.json", "utf8"));
+          if (result.sha !== process.env.GITHUB_SHA || result.project !== "velocity" ||
+              result.run !== Number(process.env.GITHUB_RUN_NUMBER) || result.trial !== true) {
+            throw Error("Home build identity mismatch");
+          }
+          if (!["published", "held"].includes(result.state) || result.stage !== "complete") {
+            throw Error("Home image failed at " + result.stage + " (" + result.reason + ")");
+          }
+          if (result.trial && (result.state !== "held" || result.reason !== "private-pilot")) throw Error("Invalid pilot result");
+          for (const part of "app".split("|")) {
+            const image = result.images[part];
+            if (!image || !/^sha256:[0-9a-f]{64}$/.test(image.digest) || !(image.bytes > 0 && image.bytes <= 536870912)) throw Error("Invalid home receipt");
+            console.log("Verified " + part + " " + image.digest + " " + image.bytes + " bytes");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, part + "=" + image.digest + "\n");
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "published=" + (result.state === "published") + "\n");
+          if (result.state === "held") console.log("::warning::Home build verified. Publication held (" + result.reason + "). Current deployment unchanged.");
+          NODE
