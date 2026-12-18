@@ -6,36 +6,143 @@ on:
       - main
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
-    env:
-      REGISTRY: 10.0.0.2:5000
-      IMAGE_NAME: velocityui-docs
+  home-images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: home-velocity-check
+    container: node:22-bookworm
+    timeout-minutes: 40
+    outputs:
+      published: ${{ steps.home.outputs.published }}
+      app: ${{ steps.home.outputs.app }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Verify registry connectivity
-        run: curl --fail --silent --show-error --max-time 10 "http://${REGISTRY}/v2/"
-
-      - name: Build Docker image
+      - name: Build verified images on VM104
+        id: home
+        env:
+          NEXT_PUBLIC_APP_URL: ${{ vars.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_APP_NAME: ${{ vars.NEXT_PUBLIC_APP_NAME }}
+          NEXT_PUBLIC_ENABLE_LIVE_DATA: ${{ vars.NEXT_PUBLIC_ENABLE_LIVE_DATA }}
+          NEXT_PUBLIC_BETA: ${{ vars.NEXT_PUBLIC_BETA }}
         run: |
-          docker build \
-            --file Dockerfile \
-            --build-arg NEXT_PUBLIC_APP_URL="${{ vars.NEXT_PUBLIC_APP_URL }}" \
-            --build-arg NEXT_PUBLIC_APP_NAME="${{ vars.NEXT_PUBLIC_APP_NAME }}" \
-            --build-arg NEXT_PUBLIC_ENABLE_LIVE_DATA="${{ vars.NEXT_PUBLIC_ENABLE_LIVE_DATA }}" \
-            --build-arg NEXT_PUBLIC_BETA="${{ vars.NEXT_PUBLIC_BETA }}" \
-            --label "org.opencontainers.image.revision=${{ gitea.sha }}" \
-            --tag "${IMAGE_NAME}:${{ gitea.sha }}" \
-            .
+          set -eu
+          # The scoped home controller fetches this exact revision from Gitea.
+          # This waiting container has no registry credentials or Docker socket.
+          test ! -S /var/run/docker.sock
+          node <<'PUBLIC'
+          const fs = require("node:fs");
+          const values = ["NEXT_PUBLIC_APP_URL", "NEXT_PUBLIC_APP_NAME", "NEXT_PUBLIC_ENABLE_LIVE_DATA", "NEXT_PUBLIC_BETA"].map(name => process.env[name] || "");
+          if (values.some(v => v.length > 512 || /[\n\r\0]/.test(v))) throw Error("Invalid public build option");
+          fs.writeFileSync("/tmp/home-public-input", values.join("\0") + "\0", {mode:0o600,flag:"wx"});
+          PUBLIC
+          i=0
+          until [ -f /tmp/home-result.json ]; do
+            i=$((i+1))
+            if [ "$i" -gt 455 ]; then echo 'Home builder timed out. Release held.' >&2; exit 1; fi
+            if [ $((i%24)) -eq 0 ]; then echo "Waiting for the verified home image ($((i*5))s)"; fi
+            sleep 5
+          done
+          node <<'NODE'
+          const fs = require("node:fs");
+          const result = JSON.parse(fs.readFileSync("/tmp/home-result.json", "utf8"));
+          if (result.sha !== process.env.GITHUB_SHA || result.project !== "velocity" ||
+              result.run !== Number(process.env.GITHUB_RUN_NUMBER) || result.trial !== false) {
+            throw Error("Home build identity mismatch");
+          }
+          if (!["published", "held"].includes(result.state) || result.stage !== "complete") {
+            throw Error("Home image failed at " + result.stage + " (" + result.reason + ")");
+          }
+          if (result.trial && (result.state !== "held" || result.reason !== "private-pilot")) throw Error("Invalid pilot result");
+          for (const part of "app".split("|")) {
+            const image = result.images[part];
+            if (!image || !/^sha256:[0-9a-f]{64}$/.test(image.digest) || !(image.bytes > 0 && image.bytes <= 536870912)) throw Error("Invalid home receipt");
+            console.log("Verified " + part + " " + image.digest + " " + image.bytes + " bytes");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, part + "=" + image.digest + "\n");
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "published=" + (result.state === "published") + "\n");
+          if (result.state === "held") console.log("::warning::Home build verified. Publication held (" + result.reason + "). Current deployment unchanged.");
+          NODE
 
-      - name: Tag Docker images
+  publish:
+    needs: home-images
+    if: needs.home-images.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Publish the verified documentation image and update latest
+        env:
+          CI_READ: ${{ github.token }}
+          HOME_PUBLISHED: ${{ needs.home-images.outputs.published }}
+          DIGEST_APP: ${{ needs.home-images.outputs.app }}
         run: |
-          docker tag "${IMAGE_NAME}:${{ gitea.sha }}" "${REGISTRY}/${IMAGE_NAME}:${{ gitea.sha }}"
-          docker tag "${IMAGE_NAME}:${{ gitea.sha }}" "${REGISTRY}/${IMAGE_NAME}:latest"
-
-      - name: Push Docker images
-        run: |
-          docker push "${REGISTRY}/${IMAGE_NAME}:${{ gitea.sha }}"
-          docker push "${REGISTRY}/${IMAGE_NAME}:latest"
+          node <<'NODE'
+          const { createHash } = require("node:crypto");
+          const sha = process.env.GITHUB_SHA;
+          const published = process.env.HOME_PUBLISHED;
+          const check = (valid, reason) => { if (!valid) throw new Error(reason); };
+          const get = async (url, options = {}) => {
+            const response = await fetch(url, { ...options, redirect: "error", signal: AbortSignal.timeout(15000) });
+            check(response.ok, "Required release check returned HTTP " + response.status);
+            return response;
+          };
+          const hash = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");
+          async function admission() {
+            check(published === "true" && /^[a-f0-9]{40}$/.test(sha), "Missing home build approval");
+            for (const [ip, host, reserve] of [["10.0.0.3", "jasper", 40], ["10.0.0.2", "atlas", 25]]) {
+              const metrics = (await (await get("http://" + ip + ":9100/metrics")).text()).split("\n");
+              const value = key => {
+                const label = key + '{host="' + host + '"} ';
+                const rows = metrics.filter(line => line.startsWith(label));
+                check(rows.length === 1, "Missing or ambiguous storage observation");
+                const raw = rows[0].slice(label.length).trim();
+                check(raw !== "" && Number.isFinite(Number(raw)), "Invalid storage observation");
+                return Number(raw);
+              };
+              const age = Date.now()/1000 - value("vps_storage_inventory_timestamp_seconds");
+              check(age >= -30 && age <= 180 && value("vps_filesystem_avail_bytes") >= reserve * 2**30, host + " storage hold");
+              if (host === "atlas") check(value("vps_registry_integrity_failed") === 0, "Registry integrity hold");
+            }
+            const headers = process.env.CI_READ ? { Authorization: "token " + process.env.CI_READ } : {};
+            const head = await (await get("https://git.cameronlow.com/api/v1/repos/cam/VelocityUI/branches/main", { headers })).json();
+            check(head.commit?.id === sha, "This revision is no longer the tip of main");
+          }
+          const manifestURL = (image, tag) => "http://10.0.0.2:5000/v2/" + image + "/manifests/" + tag;
+          const accept = "application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json";
+          async function read(image, tag, digest) {
+            check(/^sha256:[a-f0-9]{64}$/.test(digest), "Missing verified digest for " + image);
+            const response = await get(manifestURL(image, tag), { headers: { Accept: accept } });
+            const raw = Buffer.from(await response.arrayBuffer());
+            check(response.headers.get("Docker-Content-Digest") === digest && hash(raw) === digest, "Unexpected image digest");
+            const manifest = JSON.parse(raw);
+            check(accept.split(", ").includes(manifest.mediaType) && /^sha256:[a-f0-9]{64}$/.test(manifest.config.digest), "Not an image manifest");
+            const config = Buffer.from(await (await get("http://10.0.0.2:5000/v2/" + image + "/blobs/" + manifest.config.digest)).arrayBuffer());
+            check(hash(config) === manifest.config.digest, "Image metadata digest mismatch");
+            const labels = JSON.parse(config).config.Labels;
+            check(labels["org.opencontainers.image.revision"] === sha && labels["org.opencontainers.image.source"] === "https://git.cameronlow.com/cam/VelocityUI", "Revision or source mismatch");
+            return { image, raw, type: manifest.mediaType, digest };
+          }
+          async function promote(candidate, tag) {
+            await admission();
+            const { image, raw, type, digest } = candidate;
+            await get(manifestURL(image, tag), { method: "PUT", body: raw, headers: { "Content-Type": type } });
+            await read(image, tag, digest);
+            console.log(image + ":" + tag + " verified at " + digest);
+          }
+          async function immutable(candidate, tag) {
+            const {image, digest} = candidate;
+            const response = await fetch(manifestURL(image, tag), {
+              method: "HEAD", headers: {Accept: accept}, redirect: "error", signal: AbortSignal.timeout(15000)
+            });
+            if (response.status === 404) return promote(candidate, tag);
+            check(response.status === 200 && response.headers.get("Docker-Content-Digest") === digest, "Immutable tag conflict for " + image);
+            await read(image, tag, digest);
+          }
+          async function main() {
+            await admission();
+            const run = process.env.GITHUB_RUN_NUMBER;
+            check(/^[1-9][0-9]{0,10}$/.test(run), "Missing home run number");
+            const tag = "home-candidate-" + sha + "-" + run;
+            const candidate_app = await read("velocityui-docs", tag, process.env.DIGEST_APP);
+            await immutable(candidate_app, sha);
+            await promote(candidate_app, "latest");
+          }
+          main().catch(error => { console.error(error.message); process.exitCode = 1; });
+          NODE
